@@ -410,6 +410,13 @@ button { cursor: pointer; }
 .invite-form__input::placeholder { text-transform: none; letter-spacing: 0; }
 .invite-form__message { margin: 10px 0 14px; min-height: 21px; font-size: 14px; line-height: 1.5; color: var(--text-body); }
 
+/* ---------- Install screen ---------- */
+
+.install__steps { margin-top: 24px; }
+.install__second { margin-top: 16px; }
+.install__done { margin: 16px 0 0; font-size: 15px; line-height: 1.5; color: var(--text-body); }
+.install__actions { margin-top: auto; padding-top: 24px; display: flex; flex-direction: column; gap: 10px; }
+
 /* ---------- Crisis screen: fixed text only ---------- */
 
 .crisis {

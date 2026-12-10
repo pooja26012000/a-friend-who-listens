@@ -124,3 +124,29 @@ While testing v2, one reply ran away: two good sentences, then a leaked `<|endof
   - Delete everything left a fresh app after closing and reopening, with the invite code kept.
   - An entry about things already done correctly got no step.
 - **Noticed for later:** the reply to a one-word entry ("Tired.") added a little she did not say; and a good-day entry with a plan returned empty lists rather than just no step. Neither invents a task.
+
+---
+
+### 2026-12-10: Fixes before the user zero week
+
+- **What I tried:**
+  - A service worker so Android Chrome offers a real install.
+  - The Home Screen card moved to right after the invite code, in a browser tab.
+  - Content-free logging of reply guard results.
+- **What happened:**
+  - **Phase 3 on GitHub (`ca01e8d`):** rescanned all 59 files. No Groq key, invite code, key-like strings, live URL, or private files.
+  - **Service worker (`public/sw.js`):**
+    - It caches only the app shell (page, scripts, styles, manifest, icons).
+    - It never touches `/api/*` and ignores everything but same-origin GET requests, so entries and replies are never cached.
+    - Pages load network-first, so a new deploy shows at once; the cached page is used only offline.
+    - On the live site it registered and activated. After a real entry, the cache held only `/`, the manifest and 3 icons, and no cached item contained any of the entry's words.
+    - The in-app test browser blocks service workers on localhost, so this was checked on the live HTTPS site.
+  - **Install screen:** in a browser tab, the disclosure and invite code are followed by "Add me to your Home Screen so your notes stay safe on this phone.", which explains that notes made in the browser stay in the browser and gives short iPhone and Android steps. "Continue in browser for now" goes to Talk. On Android Chrome it also offers a one-tap "Install app" button using Chrome's own install prompt. It is never shown in the installed app.
+  - **Reminder card:** the card after the second entry now appears only for people who chose to continue in the browser, and only once. Checked: shown at entry 2 and not again after entry 3 or a reload.
+  - **Reply guard logging:**
+    - A rejected reply logs only `{ kind: "reply_rejected", reason }`, where reason is one of `empty`, `url`, `role_label`, `assistant_phrase`, `too_long` or `too_many_sentences`.
+    - A runaway reply that was cut but kept logs `{ kind: "reply_trimmed" }`.
+    - No content is logged.
+- **What I changed or dropped:** nothing dropped. "Delete everything" also clears the continue-in-browser choice, so the install screen appears again after a delete.
+- **Why:** Safari and Android keep Home Screen storage separate from the browser, so the install offer has to come before her first note. The logging lets Pooja see how often the model runs on during the user zero week, without seeing anything she said.
+- **Pooja's Android test passed:** installed to the home screen from Chrome, opened full screen, invite code, voice entry, reply, lists, tiny step, Done, lighter, receipts, and Delete everything all worked.

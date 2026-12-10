@@ -12,22 +12,31 @@ const MAX_SENTENCES = 4;
 
 // Open models occasionally "run on" past the reply: leaked end markers, URLs, or a made-up
 // "User:" conversation. Keep only the first clean paragraph, and reject anything still odd.
-export function cleanReply(raw) {
-  let text = String(raw || '');
-  text = text.split(/<\|[^|]*\|>/)[0]; // cut at any special token such as <|endoftext|>
+// Returns { text, reason, trimmed }: text is '' when rejected, reason says why (never content),
+// trimmed is true when extra text after the first paragraph or a marker was cut off.
+export function checkReply(raw) {
+  const original = String(raw || '');
+  let text = original.split(/<\|[^|]*\|>/)[0]; // cut at any special token such as <|endoftext|>
   text = text.split(/\n\s*\n/)[0]; // first paragraph only
+  const trimmed = text.trim().length < original.trim().length;
   text = text.replace(/\s+/g, ' ').trim();
-  if (!text) return '';
-  if (/https?:\/\/|www\.|\burl:/i.test(text)) return '';
-  if (/(^|\s)(user|assistant|system)\s*:/i.test(text)) return '';
-  if (/how can i (assist|help) you/i.test(text)) return '';
-  if (text.length > MAX_REPLY_CHARS) return '';
-  const sentences = text.split(/(?<=[.!?…])\s+/).filter((s) => /\p{L}/u.test(s));
-  if (sentences.length > MAX_SENTENCES) return '';
-  return text;
+  const reject = (reason) => ({ text: '', reason, trimmed });
+  if (!text) return reject('empty');
+  if (/https?:\/\/|www\.|\burl:/i.test(text)) return reject('url');
+  if (/(^|\s)(user|assistant|system)\s*:/i.test(text)) return reject('role_label');
+  if (/how can i (assist|help) you/i.test(text)) return reject('assistant_phrase');
+  if (text.length > MAX_REPLY_CHARS) return reject('too_long');
+  const sentences = text.split(/(?<=[.!?\u2026])\s+/).filter((s) => /\p{L}/u.test(s));
+  if (sentences.length > MAX_SENTENCES) return reject('too_many_sentences');
+  return { text, reason: null, trimmed };
 }
 
-export async function generateReply(apiKey, text, systemPrompt, { onUsage } = {}) {
+export function cleanReply(raw) {
+  return checkReply(raw).text;
+}
+
+// onCheck({ reason, trimmed }) lets the Worker log guard results without any content.
+export async function generateReply(apiKey, text, systemPrompt, { onUsage, onCheck } = {}) {
   const { content, usage } = await chat(apiKey, {
     model: REPLY_MODEL,
     where: 'reply',
@@ -41,5 +50,7 @@ export async function generateReply(apiKey, text, systemPrompt, { onUsage } = {}
     extra: { temperature: 0.7, reasoning_effort: 'low', stop: ['<|endoftext|>', '\nUser', '\n\nUser'] },
   });
   onUsage?.(usage);
-  return cleanReply(content);
+  const checked = checkReply(content);
+  onCheck?.({ reason: checked.reason, trimmed: checked.trimmed });
+  return checked.text;
 }

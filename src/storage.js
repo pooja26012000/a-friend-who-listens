@@ -6,6 +6,7 @@ const KEYS = {
   code: 'afwl.inviteCode',
   stepsOff: 'afwl.stepsOff',
   homeCardDone: 'afwl.homeCardDone',
+  continueInBrowser: 'afwl.continueInBrowser',
 };
 
 function get(key) {
@@ -35,6 +36,8 @@ export const store = {
   setStepsOn: (on) => set(KEYS.stepsOff, on ? null : '1'),
   homeCardDone: () => get(KEYS.homeCardDone) === '1',
   setHomeCardDone: () => set(KEYS.homeCardDone, '1'),
+  continuedInBrowser: () => get(KEYS.continueInBrowser) === '1',
+  setContinueInBrowser: () => set(KEYS.continueInBrowser, '1'),
 
   // "Delete everything": every setting except the invite code.
   clearAllExceptCode: () => {

@@ -6,6 +6,7 @@ import LoadingScreen from './components/LoadingScreen.jsx';
 import ReplyScreen from './components/ReplyScreen.jsx';
 import CrisisScreen from './components/CrisisScreen.jsx';
 import SettingsScreen from './components/SettingsScreen.jsx';
+import InstallScreen from './components/InstallScreen.jsx';
 import { useRecorder, RECORDER_MESSAGES } from './useRecorder.js';
 import { sendEntry, reportCrisisShown, LIMITS, MESSAGES } from './api.js';
 import { store, isInstalled, askToPersist } from './storage.js';
@@ -13,15 +14,22 @@ import { addEntry, updateEntry, getAllEntries, deleteAllEntries } from './db.js'
 import { talkReceipt, doneLine } from './receipts.js';
 import { layerA } from '../shared/crisis.js';
 
+// In a browser tab, offer the Home Screen before her first entry (Safari keeps Home Screen
+// storage separate, so notes made in the browser would not move to the app).
+function needsInstallScreen() {
+  return !isInstalled() && !store.continuedInBrowser();
+}
+
 function firstView() {
   if (!store.hasAcceptedDisclosure()) return 'disclosure';
   if (!store.getCode()) return 'invite';
+  if (needsInstallScreen()) return 'install';
   return 'talk';
 }
 
 // Entries are saved only on this phone (IndexedDB). The server keeps nothing.
 export default function App() {
-  const [view, setView] = useState(firstView); // disclosure | invite | talk | loading | reply | crisis | settings
+  const [view, setView] = useState(firstView); // disclosure | invite | install | talk | loading | reply | crisis | settings
   const [returnTo, setReturnTo] = useState({ crisis: 'talk', disclosure: 'talk' });
   const [code, setCode] = useState(store.getCode);
   const [inviteMessage, setInviteMessage] = useState('');
@@ -87,7 +95,8 @@ export default function App() {
     setEntry({ ...record, id });
     setDoneMessage(null);
     if (id !== null) askToPersist();
-    if (id !== null && all.length >= 2 && !isInstalled() && !store.homeCardDone()) {
+    // The reminder card only for people who chose "Continue in browser for now", once.
+    if (id !== null && all.length >= 2 && !isInstalled() && store.continuedInBrowser() && !store.homeCardDone()) {
       store.setHomeCardDone(); // one time only
       setShowHomeCard(true);
     } else {
@@ -192,7 +201,9 @@ export default function App() {
       <DisclosureScreen
         onAccept={() => {
           store.acceptDisclosure();
-          setView(store.getCode() ? returnTo.disclosure : 'invite');
+          if (!store.getCode()) setView('invite');
+          else if (returnTo.disclosure === 'settings') setView('settings');
+          else setView(needsInstallScreen() ? 'install' : 'talk');
         }}
       />
     );
@@ -206,6 +217,17 @@ export default function App() {
           store.setCode(valid);
           setCode(valid);
           setInviteMessage('');
+          setView(needsInstallScreen() ? 'install' : 'talk');
+        }}
+      />
+    );
+  }
+
+  if (view === 'install') {
+    return (
+      <InstallScreen
+        onContinueInBrowser={() => {
+          store.setContinueInBrowser();
           setView('talk');
         }}
       />

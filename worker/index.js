@@ -153,7 +153,13 @@ async function handleEntry(request, env) {
 
     // 7. Layer B and the sort alongside the reply. CONCERN discards everything.
     const [replyResult, label, sorted] = await Promise.all([
-      generateReply(env.GROQ_API_KEY, text, prompts.listening).then(
+      generateReply(env.GROQ_API_KEY, text, prompts.listening, {
+        // Content-free counts of the reply guard, for the user zero week.
+        onCheck: ({ reason, trimmed }) => {
+          if (reason) logEvent('reply_rejected', { reason });
+          else if (trimmed) logEvent('reply_trimmed');
+        },
+      }).then(
         (reply) => ({ reply }),
         (error) => ({ error })
       ),
