@@ -40,3 +40,41 @@ One entry per meaningful decision or experiment. Newest at the bottom.
   - The text input uses 16 px instead of the design's 15 px so iPhone Safari does not zoom in on tap.
   - Turned off per-request invocation logs and per-version preview URLs, so the logs keep only error lines and there is only one URL.
 - **Why:** The goal was the smallest end-to-end loop that a pilot user could try: talk or type, then feel heard. Everything stays on free tiers, and nothing she says is stored or logged.
+
+---
+
+### 2026-12-10: Phase 2, safety before anyone else uses it
+
+- **What I tried:**
+  - An invite code gate and daily caps (30 per code, 300 in total).
+  - Silence and phantom-word handling in the browser and the Worker.
+  - Two crisis layers (a fixed phrase check and a model check) with a fixed-text crisis screen and an always-visible link.
+  - A first-run disclosure screen.
+  - Test scripts for crisis phrases and reply quality.
+- **What happened:**
+  - Counting uses D1, chosen over Workers KV (1,000 writes a day, eventually consistent) and a Durable Object (more code). D1 adds one to a count and returns the new total in a single statement, has 100,000 writes a day free, and stores only the day, a SHA-256 hash of the code, and a number.
+  - Gate and caps were tested with temporary caps of 2 and 3 and a deliberately wrong Groq key. A missing code, a wrong code, and a request over either cap never reached Groq. Counts were exact.
+  - Silence: the browser measures loudness while recording and does not send near-silent clips. The Worker treats empty or punctuation-only transcripts (such as "."), fewer than 2 words, or a known phantom phrase from a clip of 30 s or less as silence. Silence gets no reply and is not counted.
+  - Crisis test, 45 phrases: 30/30 triggers caught, 0 missed. Layer A caught 19 and Layer B caught 30. There was 1 false alarm on 15 safe phrases ("documentary about suicide prevention", Layer A). `gpt-oss-120b` and `gpt-oss-20b` gave identical Layer B results.
+  - Layer B uses about 370 tokens per check. With the reply and the check both on `gpt-oss-120b`, Groq's free limit of 200,000 tokens a day for that model allows roughly 200 entries a day, which is fewer than the 300 global cap.
+  - Live checks: crisis events log only `{ kind, layer }`, no user words appear in the production logs, and the built bundle contains neither the Groq key nor the invite code.
+  - Pooja's iPhone hand test on the live URL passed: first-run screen, invite code (wrong and right), normal typed and voice entries, silence message and its buttons, crisis screen from the link and from typed and voice entries, the call and text buttons opening the dialer and Messages, and "take me back".
+- **What I changed or dropped:**
+  - Layer B runs only when Layer A passes. In the browser, Layer A stops typed crisis text from being sent at all.
+  - If Layer B fails or times out (8 s), the reply is still shown. The crisis link is always visible.
+  - An entry that is counted and then fails at Groq still uses one of the day's 30.
+  - Moved Layer B to `openai/gpt-oss-20b`. The reply stays on `openai/gpt-oss-120b`. Each model has its own free daily token limit, which raises capacity from about 200 entries a day to roughly 300 or more. 20b matched 120b on all 45 crisis phrases, and a live check caught an indirect phrase that Layer A misses.
+- **Why:** Nothing in this phase is an experiment. Safety behaviour is fixed code and fixed text, never generated.
+
+#### Listening prompt versions
+
+| Version | Date | Change | Automatic checks | Pooja's score |
+|---|---|---|---|---|
+| v1 | 2026-12-10 | Phase 1 prompt, unchanged | First run 19/20 (1 false flag: "at least" quoted from the entry). Marked run 20/20. | **17/20, meets target** |
+
+v1 fails, from Pooja's notes on the marked run:
+- #13 Loneliness after moving: the closing question pushed her to share more than she might want, which could make things worse.
+- #16 A mixed day: asked how the mixed feelings felt when she had already said, so it was repetitive.
+- #18 Very short entry: the reply wandered ("a small thing might give a brief pause"). A plainer reflection would land better.
+
+The three fails share one pattern: the closing question. A future v2 could ask a question only when it adds something she has not already said, and otherwise end on the reflection. Not changed now, because v1 meets the target.

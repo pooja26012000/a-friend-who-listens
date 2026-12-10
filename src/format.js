@@ -23,3 +23,8 @@ export function clock(totalSeconds) {
   const s = Math.floor(totalSeconds);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
+
+// Invite codes: upper case, no spaces. Must match the Worker's normaliseCode.
+export function normaliseCode(code) {
+  return String(code || '').toUpperCase().replace(/\s+/g, '');
+}

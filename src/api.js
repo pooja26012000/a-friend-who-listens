@@ -1,4 +1,5 @@
 // Talks to the Worker. The API key never reaches the browser: the Worker adds it.
+// The invite code is sent with every request in the X-Invite-Code header.
 
 export const LIMITS = {
   maxTextChars: 4000,
@@ -11,6 +12,9 @@ export const MESSAGES = {
   offline: "I couldn't reach the internet just now. Check your connection and try again.",
   tooLongText: "That's a lot to hold. Could you keep it under 4000 characters for now? You can always add more after.",
   tooBigAudio: 'That recording is a bit long for me. Could you keep it under 3 minutes?',
+  cap: "That's all for today. I'll be here tomorrow.",
+  silence: "I couldn't quite hear that. Take your time. You can try again, or type if that's easier.",
+  badCode: "That invite code didn't work. Please check it and try again.",
 };
 
 const EXTENSIONS = {
@@ -19,31 +23,61 @@ const EXTENSIONS = {
   'audio/ogg': 'ogg',
 };
 
-// Send either { text } or { audio: Blob, seconds }. Resolves to { transcript, reply }.
-export async function sendEntry(entry) {
-  let init;
-  if (entry.text !== undefined) {
-    init = {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: entry.text }),
-    };
-  } else {
-    const baseType = entry.audio.type.split(';')[0];
-    const form = new FormData();
-    form.append('audio', entry.audio, `recording.${EXTENSIONS[baseType] || 'webm'}`);
-    form.append('seconds', String(Math.round(entry.seconds)));
-    init = { method: 'POST', body: form };
+// An error the screens can act on: kind is 'invalid_code', 'cap' or 'error'.
+export class EntryError extends Error {
+  constructor(message, kind = 'error') {
+    super(message);
+    this.kind = kind;
   }
+}
 
+async function post(path, code, init) {
   let res;
   try {
-    res = await fetch('/api/entry', init);
+    res = await fetch(path, {
+      method: 'POST',
+      ...init,
+      headers: { ...(init.headers || {}), ...(code ? { 'X-Invite-Code': code } : {}) },
+    });
   } catch {
-    throw new Error(MESSAGES.offline);
+    throw new EntryError(MESSAGES.offline);
   }
-
   const data = await res.json().catch(() => null);
-  if (!res.ok || !data?.reply) throw new Error(data?.error || MESSAGES.busy);
+  if (res.status === 401) throw new EntryError(data?.error || MESSAGES.badCode, 'invalid_code');
+  if (res.status === 429) throw new EntryError(data?.error || MESSAGES.cap, 'cap');
+  if (!res.ok || !data) throw new EntryError(data?.error || MESSAGES.busy);
   return data;
+}
+
+// Send either { text } or { audio: Blob, seconds }.
+// Resolves to { status: 'reply', transcript, reply } | { status: 'crisis' } | { status: 'silence' }.
+export async function sendEntry(entry, code) {
+  if (entry.text !== undefined) {
+    return post('/api/entry', code, {
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: entry.text }),
+    });
+  }
+  const baseType = entry.audio.type.split(';')[0];
+  const form = new FormData();
+  form.append('audio', entry.audio, `recording.${EXTENSIONS[baseType] || 'webm'}`);
+  form.append('seconds', String(Math.round(entry.seconds)));
+  return post('/api/entry', code, { body: form });
+}
+
+export async function checkCode(code) {
+  return post('/api/check-code', null, {
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  });
+}
+
+// Tell the Worker the crisis screen was shown. Never sends any content.
+export function reportCrisisShown(layer, code) {
+  fetch('/api/event', {
+    method: 'POST',
+    keepalive: true,
+    headers: { 'Content-Type': 'application/json', ...(code ? { 'X-Invite-Code': code } : {}) },
+    body: JSON.stringify({ kind: 'crisis_shown', layer }),
+  }).catch(() => {});
 }

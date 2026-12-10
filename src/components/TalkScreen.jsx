@@ -2,9 +2,13 @@ import { useRef } from 'react';
 import { greeting, clock } from '../format.js';
 import { LIMITS } from '../api.js';
 import { MicIcon, SendIcon, SettingsIcon } from './Icons.jsx';
+import CrisisLink from './CrisisLink.jsx';
 
-export default function TalkScreen({ recorder, text, onTextChange, onSubmitText, notice, showTypeHint }) {
+// notice: { message, actions } where actions can include 'retry' and 'type'.
+export default function TalkScreen({ recorder, text, onTextChange, onSubmitText, notice, onClearNotice, onOpenCrisis }) {
   const inputRef = useRef(null);
+  const talkRef = useRef(null);
+  const actions = notice?.actions || [];
   const recording = recorder.state === 'recording';
   const secondsLeft = LIMITS.maxAudioSeconds - recorder.seconds;
 
@@ -58,6 +62,7 @@ export default function TalkScreen({ recorder, text, onTextChange, onSubmitText,
         <div className="halo">
           <button
             type="button"
+            ref={talkRef}
             className="talk-button"
             aria-label="Hold to talk"
             aria-pressed={recording}
@@ -75,16 +80,30 @@ export default function TalkScreen({ recorder, text, onTextChange, onSubmitText,
           {recording && <span className="recording-dot" aria-hidden="true" />}
           {label}
         </span>
-        <p className="notice" role="status" aria-live="polite">
-          {notice}
-          {notice && showTypeHint && (
-            <>
-              <button type="button" className="text-link" onClick={() => inputRef.current?.focus()}>
-                Type instead
-              </button>
-            </>
+        <div className="notice" role="status" aria-live="polite">
+          {notice?.message && <p className="notice__text">{notice.message}</p>}
+          {notice?.message && actions.length > 0 && (
+            <div className="notice__actions">
+              {actions.includes('retry') && (
+                <button
+                  type="button"
+                  className="chip-button"
+                  onClick={() => {
+                    onClearNotice();
+                    talkRef.current?.focus();
+                  }}
+                >
+                  Try again
+                </button>
+              )}
+              {actions.includes('type') && (
+                <button type="button" className="chip-button" onClick={() => inputRef.current?.focus()}>
+                  Type instead
+                </button>
+              )}
+            </div>
           )}
-        </p>
+        </div>
       </div>
 
       <form className="type-form" onSubmit={submit}>
@@ -106,7 +125,10 @@ export default function TalkScreen({ recorder, text, onTextChange, onSubmitText,
         </div>
       </form>
 
-      <p className="footer-note">I'm an AI, not a person or a therapist. Your entries stay on this phone.</p>
+      <div className="talk__footer">
+        <CrisisLink onOpen={onOpenCrisis} />
+        <p className="footer-note">I'm an AI, not a person or a therapist. Your entries stay on this phone.</p>
+      </div>
     </main>
   );
 }

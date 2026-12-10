@@ -1,2 +1,4 @@
 # Copy this file to .dev.vars and put your real key there. .dev.vars is gitignored.
 GROQ_API_KEY=your-groq-key-here
+# Invite codes, comma separated, e.g. ABCD-2345,EFGH-6789
+INVITE_CODES=CHANGE-ME1

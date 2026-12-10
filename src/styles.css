@@ -161,14 +161,32 @@ button { cursor: pointer; }
 }
 
 .notice {
-  margin: 0; max-width: 320px;
+  max-width: 320px; min-height: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.notice__text {
+  margin: 0;
   font-size: 14px; line-height: 1.5; color: var(--text-body); text-align: center;
 }
+.notice__actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 
-.text-link {
-  display: block; margin: 2px auto 0;
-  border: none; background: none; padding: 0 12px; min-height: var(--tap);
-  font-weight: 600; color: var(--accent); text-decoration: underline;
+/* Pill chip buttons, from the mood chips in design/Reply.html */
+.chip-button {
+  min-height: var(--tap); padding: 0 16px;
+  border-radius: var(--r-pill); border: 1px solid var(--input-border);
+  background: var(--card); color: var(--text);
+  font-family: var(--font-body); font-size: 14px; font-weight: 600;
+}
+
+.talk__footer { margin-top: 12px; display: flex; flex-direction: column; align-items: center; }
+.talk__footer .footer-note { margin-top: 4px; }
+
+/* Always-visible way out */
+.crisis-link {
+  min-height: var(--tap); padding: 0 12px;
+  border: none; background: none;
+  font-family: var(--font-body); font-size: 14px; font-weight: 600;
+  color: var(--accent); text-decoration: underline; text-underline-offset: 3px;
 }
 
 .type-form { display: flex; flex-direction: column; }
@@ -259,8 +277,70 @@ button { cursor: pointer; }
   font-family: var(--font-heading); font-size: 18px; font-weight: 600; line-height: 1.5;
 }
 
-.reply__footer { margin-top: auto; padding-top: 8px; }
+.reply__footer {
+  margin-top: auto; padding-top: 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
 .reply__footer .footer-note { margin: 0; }
+
+/* ---------- Buttons ---------- */
+
+.primary-button, .secondary-button {
+  width: 100%; min-height: 52px;
+  border-radius: var(--r-button);
+  font-family: var(--font-heading); font-size: 16px; font-weight: 700;
+}
+.primary-button { border: none; background: var(--text); color: #ffffff; }
+.primary-button:disabled { opacity: 0.6; }
+.secondary-button { border: 1px solid var(--input-border); background: var(--card); color: var(--text); }
+
+/* ---------- First run: disclosure and invite code ---------- */
+
+.intro {
+  padding: calc(56px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom));
+}
+.intro__brand { margin: 0; font-size: 14px; color: var(--text-2); }
+.intro__title {
+  margin: 40px 0 0;
+  font-family: var(--font-heading); font-weight: 800;
+  font-size: 30px; line-height: 1.2; letter-spacing: -0.5px;
+}
+.intro__points { margin-top: 28px; display: flex; flex-direction: column; gap: 12px; }
+.intro__text { margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: var(--text-body); }
+.intro__button { margin-top: auto; }
+
+.invite-form { margin-top: 28px; display: flex; flex-direction: column; }
+.invite-form__input { margin-top: 6px; letter-spacing: 1px; text-transform: uppercase; }
+.invite-form__input::placeholder { text-transform: none; letter-spacing: 0; }
+.invite-form__message { margin: 10px 0 14px; min-height: 21px; font-size: 14px; line-height: 1.5; color: var(--text-body); }
+
+/* ---------- Crisis screen: fixed text only ---------- */
+
+.crisis {
+  gap: 16px;
+  padding: calc(56px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom));
+}
+.crisis__title {
+  margin: 0;
+  font-family: var(--font-heading); font-weight: 800;
+  font-size: 30px; line-height: 1.2; letter-spacing: -0.5px;
+}
+.crisis__title:focus { outline: none; }
+.crisis__text { margin: 0; font-size: 16px; line-height: 1.5; color: var(--text-2); }
+.crisis__line { margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: var(--text-body); }
+.crisis__actions { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.crisis__actions--stack { grid-template-columns: 1fr; }
+.crisis__emergency { margin: 0; font-size: 15px; line-height: 1.5; color: var(--text); font-weight: 500; }
+
+.call-button {
+  min-height: 52px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: var(--r-button);
+  background: var(--accent); color: #ffffff;
+  font-family: var(--font-heading); font-size: 16px; font-weight: 700;
+  text-decoration: none;
+}
+.call-button--outline { background: var(--card); color: var(--accent); border: 1px solid var(--accent); }
 
 /* ---------- Motion ---------- */
 

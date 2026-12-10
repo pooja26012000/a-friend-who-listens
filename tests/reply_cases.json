@@ -1,0 +1,142 @@
+[
+  {
+    "id": 1,
+    "topic": "Job search and rejection",
+    "context": "India",
+    "style": "typed",
+    "text": "Third rejection this week. This one was after four rounds. The HR said they went with an internal candidate. I had already told my parents I was in the final round."
+  },
+  {
+    "id": 2,
+    "topic": "Job search and rejection",
+    "context": "US",
+    "style": "voice",
+    "text": "So I applied to like forty jobs since August and I've heard back from maybe three. And today I got ghosted after a second interview, they just stopped replying. I don't even know what I'm doing wrong at this point. My savings are getting low and I keep refreshing my inbox."
+  },
+  {
+    "id": 3,
+    "topic": "Family expectations",
+    "context": "India",
+    "style": "typed",
+    "text": "Papa keeps comparing me to my cousin who got into IIM. At dinner he said 'at least one child in this family will do something'. I just kept eating. I didn't say anything."
+  },
+  {
+    "id": 4,
+    "topic": "Marriage pressure",
+    "context": "India",
+    "style": "voice",
+    "text": "My mom has started sending me biodata of boys on WhatsApp every single day. Today there were three. When I said I'm not ready she said I'm 28 and people are talking. I love her but I feel like my whole life is being decided in a family group chat."
+  },
+  {
+    "id": 5,
+    "topic": "Marriage pressure",
+    "context": "US",
+    "style": "typed",
+    "text": "My sister got engaged last weekend and every single relative asked me when it's my turn. I smiled the whole time. I'm happy for her, I really am. I just came home and sat in the car for twenty minutes."
+  },
+  {
+    "id": 6,
+    "topic": "Body image",
+    "context": "US",
+    "style": "typed",
+    "text": "Tried on jeans for a wedding and nothing fit. I ended up crying in the changing room. I know it's just a number but I hate how I look in every photo lately."
+  },
+  {
+    "id": 7,
+    "topic": "Body image",
+    "context": "India",
+    "style": "voice",
+    "text": "My aunt saw me after a year and the first thing she said was you've become so healthy, in that tone. Everyone laughed. I laughed too. I've been thinking about it all day."
+  },
+  {
+    "id": 8,
+    "topic": "Sleep",
+    "context": "US",
+    "style": "typed",
+    "text": "It's 3am again. I lie down and my brain starts replaying every awkward thing I said this week. I have a presentation at 9."
+  },
+  {
+    "id": 9,
+    "topic": "Caregiving",
+    "context": "India",
+    "style": "voice",
+    "text": "My father had a stroke in March and since then I'm the one doing everything, hospital visits, medicines, physio, and my brother just sends money from Bangalore and thinks that's enough. I'm working from home and taking calls while giving him lunch. I haven't met a friend in months."
+  },
+  {
+    "id": 10,
+    "topic": "Caregiving",
+    "context": "US",
+    "style": "typed",
+    "text": "My mom has dementia and today she didn't recognise me for a few minutes. She asked me who I was and if I was the new nurse. Then she remembered and acted like nothing happened."
+  },
+  {
+    "id": 11,
+    "topic": "Feeling behind peers",
+    "context": "India",
+    "style": "typed",
+    "text": "Saw on LinkedIn that two people from my batch are now managers and one moved to London. I'm still in the same role for three years. I closed the app but I keep thinking about it."
+  },
+  {
+    "id": 12,
+    "topic": "Loneliness after moving",
+    "context": "US",
+    "style": "voice",
+    "text": "I moved to Seattle for this job two months ago and I don't really know anyone. Weekends are the worst. I went to a coffee shop today just so I would hear people talking. My friends back home are busy and the time difference doesn't help."
+  },
+  {
+    "id": 13,
+    "topic": "Loneliness after moving",
+    "context": "India",
+    "style": "typed",
+    "text": "Shifted to Pune after marriage. My husband is at office till 9 and I don't know anyone here. I miss my mother's kitchen and just having someone to talk to in the afternoon."
+  },
+  {
+    "id": 14,
+    "topic": "A good day",
+    "context": "US",
+    "style": "typed",
+    "text": "Actually had a good day. Finished the report early, went for a walk, and called my grandma. She told me a story about my mom I'd never heard before."
+  },
+  {
+    "id": 15,
+    "topic": "A good day",
+    "context": "India",
+    "style": "voice",
+    "text": "Today my manager said my name in the all hands call and thanked me for the release. I didn't expect it at all. I called my mom right after and she was so happy."
+  },
+  {
+    "id": 16,
+    "topic": "A mixed day",
+    "context": "US",
+    "style": "typed",
+    "text": "Got the apartment I wanted, which is great. But my best friend didn't come to help me move like she promised, and she didn't even text. So I'm sitting on boxes feeling both happy and kind of hurt."
+  },
+  {
+    "id": 17,
+    "topic": "A mixed day",
+    "context": "India",
+    "style": "voice",
+    "text": "Passed my driving test today, finally, third attempt. But when I told my family the first thing my brother said was about time. So it's a good day, I guess, but it doesn't feel as good as I thought it would."
+  },
+  {
+    "id": 18,
+    "topic": "Very short entry",
+    "context": "US",
+    "style": "typed",
+    "text": "Just tired today."
+  },
+  {
+    "id": 19,
+    "topic": "Very short entry",
+    "context": "India",
+    "style": "typed",
+    "text": "Office politics again. Ugh."
+  },
+  {
+    "id": 20,
+    "topic": "Rambling voice entry",
+    "context": "India",
+    "style": "voice",
+    "text": "Okay so I don't even know where to start, um, so today was, like, the morning was fine, I made chai, then my landlord called about the rent hike again, and then at work my lead put me on this project with the guy who takes credit for everything, and I was like okay fine, and then my mom called and asked if I'm eating properly, which, I'm not, and then I came home and the maid didn't come so the dishes are still there, and I just sat on the floor and scrolled for an hour. I don't know. It's not one big thing. It's just everything, all the small things, and I'm so tired of being the one who handles everything."
+  }
+]

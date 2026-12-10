@@ -8,11 +8,12 @@ If a woman can talk or type for a minute and get a listening reply, at least 5 o
 
 ## Privacy promise
 
-- No account. No ads.
+- No account. Access is by invite code only. No ads.
 - Her entries stay on her own device. The server does not store what she says.
 - Raw audio is never kept. It is sent once for transcription and then discarded.
 - The server never logs what she says or types. Only errors are logged, without her words.
 - The app says it is an AI on the first screen and never claims to be a therapist.
+- If she says something that suggests she may be in danger, the app shows fixed crisis-line information instead of an AI reply.
 - API keys live only in Cloudflare secrets and a local `.dev.vars` file that is never committed.
 
 See [PRIVACY_CHECKLIST.md](PRIVACY_CHECKLIST.md).
@@ -32,11 +33,15 @@ Requires Node 18 or newer. Wrangler is a project dev dependency, so no global in
    ```bash
    npm install
    ```
-2. Create your local secrets file (it is gitignored) and put your Groq key in it:
+2. Create your local secrets file (it is gitignored) and put your Groq key and at least one invite code in it:
    ```bash
    cp .dev.vars.example .dev.vars
    ```
-3. Build the app and start the Worker locally:
+3. Create the local counts table (once):
+   ```bash
+   npx wrangler d1 migrations apply DB --local
+   ```
+4. Build the app and start the Worker locally:
    ```bash
    npm run dev
    ```
@@ -51,8 +56,28 @@ npx wrangler login
 npx wrangler secret put GROQ_API_KEY
 ```
 ```bash
+npx wrangler secret put INVITE_CODES
+```
+```bash
+npx wrangler d1 migrations apply DB --remote
+```
+```bash
 npm run deploy
 ```
+
+To add pilot codes later, run `npx wrangler secret put INVITE_CODES` again with every code, comma separated (the new value replaces the old one).
+
+## Safety tests
+
+```bash
+npm run test:crisis
+```
+Runs every phrase in `tests/crisis_phrases.txt` through both crisis layers. Any missed trigger fails.
+
+```bash
+npm run test:replies -- --label v1
+```
+Runs the 20 cases in `tests/reply_cases.json` (and your own in `tests/private/my_cases.json`, if present) through the real reply prompt and writes `tests/private/reply_results.md` for review. `tests/private/` is never committed.
 
 The deployed URL is private to the product owner until the Phase 2 safety work is done. Do not share it.
 
@@ -61,6 +86,11 @@ The deployed URL is private to the product owner until the Phase 2 safety work i
 ```
 design/            Approved static design screens (reference only)
 src/               React app
+shared/crisis.js   Layer A crisis phrase check, used by the app and the Worker
 worker/            Cloudflare Worker (API)
-wrangler.jsonc     Worker + static assets config
+worker/prompts/    Editable prompts: listening.txt, crisis_check.txt
+migrations/        D1 table for daily counts
+scripts/           Crisis and reply test scripts
+tests/             Crisis phrases and reply test cases (tests/private is gitignored)
+wrangler.jsonc     Worker, static assets and D1 config
 ```

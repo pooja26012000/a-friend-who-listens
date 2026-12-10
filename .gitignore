@@ -15,3 +15,6 @@ dist/
 # OS and editor files
 .DS_Store
 *.log
+
+# Private reply tests: real entries live here, never commit
+tests/private/

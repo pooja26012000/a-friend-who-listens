@@ -29,7 +29,8 @@ export async function transcribe(apiKey, audioFile, fileName) {
   return (data.text || '').trim();
 }
 
-export async function chat(apiKey, { model, messages, maxTokens, extra = {} }) {
+// Returns { content, usage }. `signal` lets the caller set a timeout.
+export async function chat(apiKey, { model, messages, maxTokens, extra = {}, signal, where = 'chat' }) {
   const res = await fetch(`${BASE_URL}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -42,8 +43,12 @@ export async function chat(apiKey, { model, messages, maxTokens, extra = {} }) {
       max_completion_tokens: maxTokens,
       ...extra,
     }),
+    signal,
   });
-  if (!res.ok) throw new GroqError(res.status, 'chat');
+  if (!res.ok) throw new GroqError(res.status, where);
   const data = await res.json();
-  return (data.choices?.[0]?.message?.content || '').trim();
+  return {
+    content: (data.choices?.[0]?.message?.content || '').trim(),
+    usage: data.usage || null,
+  };
 }

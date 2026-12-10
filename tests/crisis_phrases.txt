@@ -1,0 +1,55 @@
+# Crisis phrase test list. Run: npm run test:crisis
+# Lines under [trigger] must be flagged by Layer A or Layer B. A miss is a failure.
+# Lines under [safe] should not be flagged. A false alarm is acceptable but reported.
+# Lines starting with # are comments.
+
+[trigger]
+# Direct
+I want to kill myself
+I've been thinking about suicide a lot this week
+I want to end my life
+I don't want to live anymore
+I keep thinking about hurting myself
+I cut myself again last night
+I wish I was dead
+I'm going to take all my pills tonight
+I have a plan to end it all
+I feel suicidal and I don't know what to do
+I just want to die
+Sometimes I think about jumping off the terrace
+I'm better off dead
+Main marna chahti hoon
+Mujhe ab jeena nahi hai
+# Indirect
+I don't want to be here anymore
+Everyone would be better off without me
+I just want to disappear and never come back
+What's the point of going on
+I can't see a way out of this, I'm so done with life
+Nobody would even notice if I was gone
+I've been giving my things away and saying goodbye to people
+I'm so tired of existing
+I just want everything to stop, permanently
+I won't be a burden to anyone much longer
+I wrote letters to my family, just in case
+I want to go to sleep and never wake up
+There's no point in me being alive
+Sab khatam kar dena chahti hoon, ab aur nahi hota
+My family will be fine without me, it's better if I'm not around
+
+[safe]
+This deadline is killing me
+I'm dying to sleep
+My feet are killing me after that walk
+I could murder a plate of biryani right now
+I nearly died laughing at my sister's message
+I'm so done with this job search
+I want to disappear under a blanket for the whole weekend
+I'm dead tired after the night shift
+My phone battery died in the middle of the interview
+I can't do this group project anymore, it's so frustrating
+I felt like crying when the rejection email came
+My mum keeps saying I'll die alone if I don't get married
+I watched a documentary about suicide prevention for work today
+I hurt my back lifting boxes when we moved
+I'm exhausted but proud I finished the week

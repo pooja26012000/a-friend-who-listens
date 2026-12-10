@@ -6,7 +6,9 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite build && wrangler dev",
-    "deploy": "vite build && wrangler deploy"
+    "deploy": "vite build && wrangler deploy",
+    "test:crisis": "node scripts/test-crisis.mjs",
+    "test:replies": "node scripts/test-replies.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { spokenLength } from '../format.js';
 import { BackIcon } from './Icons.jsx';
+import CrisisLink from './CrisisLink.jsx';
 
 const LONG_NOTE_CHARS = 320;
 
-export default function ReplyScreen({ entry, onBack }) {
+export default function ReplyScreen({ entry, onBack, onOpenCrisis }) {
   const replyRef = useRef(null);
   const [expanded, setExpanded] = useState(false);
   const isLong = entry.transcript.length > LONG_NOTE_CHARS;
@@ -40,6 +41,7 @@ export default function ReplyScreen({ entry, onBack }) {
       </section>
 
       <div className="reply__footer">
+        <CrisisLink onOpen={onOpenCrisis} />
         <p className="footer-note">I'm an AI, not a person or a therapist.</p>
       </div>
     </main>
