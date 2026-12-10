@@ -38,11 +38,12 @@ function normalise(text) {
     .replace(/\s+/g, ' ');
 }
 
+// The browser only sends clips that were loud enough, so a single real word
+// ("Tired.") is something she said and gets a reply.
 export function isSilentTranscript(transcript, seconds = 0) {
   const t = normalise(transcript);
   if (!t) return true; // empty, or only punctuation and whitespace
-  const words = t.split(' ').filter(Boolean);
-  if (words.length < 2) return true; // fewer than 2 real words
-  if (PHANTOMS.has(t) && seconds <= SHORT_CLIP_SECONDS) return true;
+  if (PHANTOMS.has(t) && seconds <= SHORT_CLIP_SECONDS) return true; // known phantom phrase
+  if (!t.includes(' ') && [...t].length < 2) return true; // a lone letter like "I" is noise
   return false;
 }

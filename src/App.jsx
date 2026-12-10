@@ -5,9 +5,12 @@ import TalkScreen from './components/TalkScreen.jsx';
 import LoadingScreen from './components/LoadingScreen.jsx';
 import ReplyScreen from './components/ReplyScreen.jsx';
 import CrisisScreen from './components/CrisisScreen.jsx';
+import SettingsScreen from './components/SettingsScreen.jsx';
 import { useRecorder, RECORDER_MESSAGES } from './useRecorder.js';
 import { sendEntry, reportCrisisShown, LIMITS, MESSAGES } from './api.js';
-import { store } from './storage.js';
+import { store, isInstalled, askToPersist } from './storage.js';
+import { addEntry, updateEntry, getAllEntries, deleteAllEntries } from './db.js';
+import { talkReceipt, doneLine } from './receipts.js';
 import { layerA } from '../shared/crisis.js';
 
 function firstView() {
@@ -16,25 +19,81 @@ function firstView() {
   return 'talk';
 }
 
-// Nothing she says is saved. The entry lives in memory until she goes back.
+// Entries are saved only on this phone (IndexedDB). The server keeps nothing.
 export default function App() {
-  const [view, setView] = useState(firstView); // disclosure | invite | talk | loading | reply | crisis
-  const [crisisReturn, setCrisisReturn] = useState('talk');
+  const [view, setView] = useState(firstView); // disclosure | invite | talk | loading | reply | crisis | settings
+  const [returnTo, setReturnTo] = useState({ crisis: 'talk', disclosure: 'talk' });
   const [code, setCode] = useState(store.getCode);
   const [inviteMessage, setInviteMessage] = useState('');
-  const [entry, setEntry] = useState(null);
+  const [stepsOn, setStepsOn] = useState(store.stepsOn);
+  const [entries, setEntries] = useState([]); // saved history, oldest first
+  const [entry, setEntry] = useState(null); // the entry on the Reply screen
+  const [doneMessage, setDoneMessage] = useState(null);
+  const [showHomeCard, setShowHomeCard] = useState(false);
   const [text, setText] = useState('');
   const [notice, setNotice] = useState(null); // { message, actions }
   const [loadingNote, setLoadingNote] = useState('');
+
+  const refreshEntries = () =>
+    getAllEntries()
+      .then((all) => {
+        setEntries(all);
+        return all;
+      })
+      .catch(() => entries);
+
+  useEffect(() => {
+    refreshEntries();
+    if (isInstalled()) askToPersist();
+  }, []);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view]);
 
   const showNotice = (message, actions = []) => setNotice(message ? { message, actions } : null);
   const showSilence = () => showNotice(MESSAGES.silence, ['retry', 'type']);
 
   // Show the crisis screen. `layer` is only for the content-free event log.
-  const openCrisis = (layer, returnTo) => {
+  const openCrisis = (layer, from) => {
     if (layer) reportCrisisShown(layer, code);
-    setCrisisReturn(returnTo);
+    setReturnTo((r) => ({ ...r, crisis: from }));
     setView('crisis');
+  };
+
+  // Save the reply on this phone, then show it.
+  const saveAndShow = async (data, meta) => {
+    const sort = data.sort || null;
+    const record = {
+      createdAt: new Date().toISOString(),
+      source: meta.source,
+      seconds: meta.seconds ?? null,
+      transcript: data.transcript,
+      reply: data.reply,
+      onMind: sort?.on_mind || [],
+      maybeDo: sort?.maybe_do || [],
+      tinyStep: stepsOn ? sort?.tiny_step || null : null,
+      stepStatus: null,
+      stepDoneAt: null,
+      lighter: null,
+    };
+    let id = null;
+    try {
+      id = await addEntry(record);
+    } catch {
+      // Storage failed (for example private mode): still show the reply.
+    }
+    const all = await refreshEntries();
+    setEntry({ ...record, id });
+    setDoneMessage(null);
+    if (id !== null) askToPersist();
+    if (id !== null && all.length >= 2 && !isInstalled() && !store.homeCardDone()) {
+      store.setHomeCardDone(); // one time only
+      setShowHomeCard(true);
+    } else {
+      setShowHomeCard(false);
+    }
+    setView('reply');
   };
 
   const submit = async (payload, meta, note = '') => {
@@ -42,11 +101,11 @@ export default function App() {
     setLoadingNote(note);
     setView('loading');
     try {
-      const data = await sendEntry(payload, code);
+      const data = await sendEntry(payload, code, { steps: stepsOn });
       if (meta.source === 'text') setText('');
 
       if (data.status === 'crisis') {
-        // Already logged by the Worker. No generated text is shown.
+        // Already logged by the Worker. Not saved. No generated text is shown.
         setEntry(null);
         openCrisis(null, 'talk');
         return;
@@ -56,8 +115,7 @@ export default function App() {
         setView('talk');
         return;
       }
-      setEntry({ transcript: data.transcript, reply: data.reply, ...meta });
-      setView('reply');
+      await saveAndShow(data, meta);
     } catch (err) {
       if (err.kind === 'invalid_code') {
         store.clearCode();
@@ -98,16 +156,43 @@ export default function App() {
     submit({ text: trimmed }, { source: 'text' });
   };
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [view]);
+  const changeEntry = async (changes) => {
+    setEntry((e) => ({ ...e, ...changes }));
+    if (entry?.id != null) {
+      try {
+        await updateEntry(entry.id, changes);
+      } catch {
+        // Keep going: the screen already shows her choice.
+      }
+    }
+    return refreshEntries();
+  };
+
+  const stepDone = async () => {
+    const all = await changeEntry({ stepStatus: 'done', stepDoneAt: new Date().toISOString() });
+    setDoneMessage(doneLine(all)); // null until there is enough history
+  };
+
+  const deleteEverything = async () => {
+    try {
+      await deleteAllEntries();
+    } catch {
+      // If the database is already gone there is nothing to delete.
+    }
+    store.clearAllExceptCode();
+    setEntries([]);
+    setEntry(null);
+    setStepsOn(true);
+    setReturnTo({ crisis: 'talk', disclosure: 'talk' });
+    setView('disclosure');
+  };
 
   if (view === 'disclosure') {
     return (
       <DisclosureScreen
         onAccept={() => {
           store.acceptDisclosure();
-          setView(store.getCode() ? 'talk' : 'invite');
+          setView(store.getCode() ? returnTo.disclosure : 'invite');
         }}
       />
     );
@@ -128,7 +213,27 @@ export default function App() {
   }
 
   if (view === 'crisis') {
-    return <CrisisScreen onBack={() => setView(crisisReturn === 'reply' && entry ? 'reply' : 'talk')} />;
+    const back = returnTo.crisis === 'reply' && entry ? 'reply' : returnTo.crisis === 'settings' ? 'settings' : 'talk';
+    return <CrisisScreen onBack={() => setView(back)} />;
+  }
+
+  if (view === 'settings') {
+    return (
+      <SettingsScreen
+        stepsOn={stepsOn}
+        onToggleSteps={(on) => {
+          store.setStepsOn(on);
+          setStepsOn(on);
+        }}
+        onReadAgain={() => {
+          setReturnTo((r) => ({ ...r, disclosure: 'settings' }));
+          setView('disclosure');
+        }}
+        onDeleteEverything={deleteEverything}
+        onOpenCrisis={() => openCrisis('link', 'settings')}
+        onBack={() => setView('talk')}
+      />
+    );
   }
 
   if (view === 'loading') return <LoadingScreen note={loadingNote} />;
@@ -137,9 +242,17 @@ export default function App() {
     return (
       <ReplyScreen
         entry={entry}
+        stepsOn={stepsOn}
+        doneMessage={doneMessage}
+        showHomeCard={showHomeCard}
+        onHomeCardClose={() => setShowHomeCard(false)}
+        onStepDone={stepDone}
+        onStepNotToday={() => changeEntry({ stepStatus: 'not_today' })}
+        onLighter={(value) => changeEntry({ lighter: value })}
         onOpenCrisis={() => openCrisis('link', 'reply')}
         onBack={() => {
           setEntry(null);
+          setShowHomeCard(false);
           setView('talk');
         }}
       />
@@ -155,6 +268,8 @@ export default function App() {
       notice={notice}
       onClearNotice={() => showNotice('')}
       onOpenCrisis={() => openCrisis('link', 'talk')}
+      onOpenSettings={() => setView('settings')}
+      receipt={talkReceipt(entries)}
     />
   );
 }

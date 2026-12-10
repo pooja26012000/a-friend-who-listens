@@ -4,7 +4,7 @@
 // used without a working cap.
 
 const DEFAULT_CAP_PER_CODE = 30;
-const DEFAULT_CAP_GLOBAL = 300;
+const DEFAULT_CAP_GLOBAL = 180; // fits the free daily token budget, see DECISION_LOG.md
 
 export function normaliseCode(code) {
   return String(code || '').toUpperCase().replace(/\s+/g, '');
@@ -52,7 +52,8 @@ export async function hasRoom(env, code) {
   return count(bucket) < perCode && count('global') < global;
 }
 
-// Count one entry. Returns false if this entry went over a cap (another entry got there first).
+// Count one entry. Returns { withinCap, day }. withinCap is false if this entry went over a cap
+// (another entry got there first). Keep `day` so a refund lands on the same day.
 export async function countEntry(env, code) {
   const { perCode, global } = caps(env);
   const day = today();
@@ -62,5 +63,14 @@ export async function countEntry(env, code) {
       'ON CONFLICT (day, bucket) DO UPDATE SET count = count + 1 RETURNING count'
   );
   const [mine, all] = await env.DB.batch([upsert.bind(day, bucket), upsert.bind(day, 'global')]);
-  return mine.results[0].count <= perCode && all.results[0].count <= global;
+  return { withinCap: mine.results[0].count <= perCode && all.results[0].count <= global, day };
+}
+
+// Give one entry back (Groq failed after we counted it). Never goes below zero.
+export async function refundEntry(env, code, day) {
+  const bucket = await codeBucket(code);
+  const down = env.DB.prepare(
+    'UPDATE daily_counts SET count = count - 1 WHERE day = ?1 AND bucket = ?2 AND count > 0'
+  );
+  await env.DB.batch([down.bind(day, bucket), down.bind(day, 'global')]);
 }

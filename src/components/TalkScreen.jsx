@@ -1,11 +1,11 @@
 import { useRef } from 'react';
 import { greeting, clock } from '../format.js';
 import { LIMITS } from '../api.js';
-import { MicIcon, SendIcon, SettingsIcon } from './Icons.jsx';
+import { CheckIcon, MicIcon, SendIcon, SettingsIcon } from './Icons.jsx';
 import CrisisLink from './CrisisLink.jsx';
 
 // notice: { message, actions } where actions can include 'retry' and 'type'.
-export default function TalkScreen({ recorder, text, onTextChange, onSubmitText, notice, onClearNotice, onOpenCrisis }) {
+export default function TalkScreen({ recorder, text, onTextChange, onSubmitText, notice, onClearNotice, onOpenCrisis, onOpenSettings, receipt }) {
   const inputRef = useRef(null);
   const talkRef = useRef(null);
   const actions = notice?.actions || [];
@@ -50,7 +50,7 @@ export default function TalkScreen({ recorder, text, onTextChange, onSubmitText,
     <main className={`screen talk${recording ? ' is-recording' : ''}`}>
       <div className="talk__top">
         <span className="talk__greeting">{greeting()}</span>
-        <button type="button" className="icon-button" aria-label="Settings">
+        <button type="button" className="icon-button" aria-label="Settings" onClick={onOpenSettings}>
           <SettingsIcon />
         </button>
       </div>
@@ -105,6 +105,15 @@ export default function TalkScreen({ recorder, text, onTextChange, onSubmitText,
           )}
         </div>
       </div>
+
+      {receipt && (
+        <div className="receipt">
+          <span className="receipt__icon" aria-hidden="true">
+            <CheckIcon />
+          </span>
+          <p className="receipt__text">{receipt}</p>
+        </div>
+      )}
 
       <form className="type-form" onSubmit={submit}>
         <label htmlFor="type-entry" className="type-form__label">Or type instead</label>

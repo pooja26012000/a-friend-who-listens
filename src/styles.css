@@ -13,7 +13,9 @@
   --accent-dark: #1f4c48;
   --accent-halo: rgba(47, 107, 102, 0.12);
   --accent-soft: #e4efec;
-  --peach: #f3e3d8;         /* tiny step card, later phases */
+  --peach: #f3e3d8;         /* tiny step card */
+  --peach-text: #7a4a30;    /* tiny step label */
+  --peach-border: #c9a88f;  /* Not today button */
 
   /* Fonts */
   --font-heading: 'Manrope', system-ui, sans-serif;
@@ -282,6 +284,100 @@ button { cursor: pointer; }
   display: flex; flex-direction: column; align-items: center; gap: 4px;
 }
 .reply__footer .footer-note { margin: 0; }
+
+/* ---------- Reply screen: lists, tiny step, lighter (design/Reply.html) ---------- */
+
+.lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.lists--single { grid-template-columns: 1fr; }
+.list-card { border-radius: var(--r-card-sm); padding: 16px; }
+.list-card__items {
+  margin: 10px 0 0; padding: 0; list-style: none;
+  font-size: 14px; line-height: 1.55; color: var(--text-body);
+}
+.list-card__items li + li { margin-top: 2px; }
+
+.step-card { background: var(--peach); border-radius: var(--r-card); padding: 18px; }
+.step-card__eyebrow {
+  margin: 0;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: var(--peach-text);
+}
+.step-card__text {
+  margin: 8px 0 0;
+  font-family: var(--font-heading); font-size: 18px; font-weight: 700; line-height: 1.4;
+}
+.step-card__actions { margin-top: 14px; display: flex; gap: 10px; }
+.step-button {
+  flex-grow: 1; flex-basis: 0; min-height: 48px;
+  border-radius: var(--r-button);
+  font-family: var(--font-body); font-size: 15px; font-weight: 600;
+}
+.step-button--done { border: none; background: var(--text); color: #ffffff; }
+.step-button--later { border: 1px solid var(--peach-border); background: transparent; color: var(--text); }
+.step-card__done { margin: 12px 0 0; font-size: 15px; line-height: 1.5; color: var(--text-body); }
+
+.lighter__title { margin: 0; font-family: var(--font-heading); font-size: 16px; font-weight: 700; line-height: 1.4; }
+.lighter__options { margin-top: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.lighter-button {
+  min-height: var(--tap);
+  border-radius: 12px; border: 1px solid var(--input-border); background: var(--card);
+  font-family: var(--font-body); font-size: 14px; color: var(--text);
+}
+.lighter__thanks { margin: 10px 0 0; font-size: 14px; color: var(--text-2); }
+
+.home-card__steps { margin: 10px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.55; color: var(--text-body); }
+.home-card__steps li + li { margin-top: 4px; }
+.home-card__note { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-2); }
+.home-card__button { margin-top: 14px; min-height: 48px; }
+
+/* ---------- Talk screen receipt (design/Main.html) ---------- */
+
+.receipt {
+  margin-top: 4px;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--r-card-sm);
+  padding: 16px; display: flex; gap: 12px; align-items: center;
+}
+.receipt__icon {
+  width: 36px; height: 36px; flex-shrink: 0; border-radius: 18px;
+  background: var(--accent-soft); display: flex; align-items: center; justify-content: center;
+}
+.receipt__text { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text-body); }
+
+/* ---------- Settings ---------- */
+
+.settings {
+  gap: 16px;
+  padding: calc(56px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom));
+}
+.settings__title { margin: 0; font-family: var(--font-heading); font-size: 22px; font-weight: 800; }
+.settings__row { display: flex; align-items: center; gap: 16px; }
+.settings__label { flex-grow: 1; }
+.settings__name { margin: 0; font-family: var(--font-heading); font-size: 16px; font-weight: 700; }
+.settings__hint { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.settings__list { padding: 6px 18px; display: flex; flex-direction: column; }
+.settings__item {
+  min-height: 52px; padding: 0; border: none; background: none; text-align: left;
+  font-family: var(--font-body); font-size: 15px; font-weight: 500; color: var(--text);
+}
+.settings__item + .settings__item { border-top: 1px solid var(--border); }
+.settings__delete { margin-top: 14px; }
+.settings__confirm { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+
+.switch {
+  width: 56px; height: var(--tap); flex-shrink: 0; padding: 0;
+  border: none; background: none;
+  display: flex; align-items: center; justify-content: center;
+}
+.switch__track {
+  width: 52px; height: 32px; padding: 2px;
+  border-radius: 16px; background: var(--input-border);
+  display: flex; align-items: center; transition: background-color 200ms ease;
+}
+.switch.is-on .switch__track { background: var(--accent); }
+.switch__knob {
+  width: 28px; height: 28px; border-radius: 14px; background: #ffffff;
+  box-shadow: 0 1px 3px rgba(30, 34, 48, 0.25); transition: transform 200ms ease;
+}
+.switch.is-on .switch__knob { transform: translateX(20px); }
 
 /* ---------- Buttons ---------- */
 

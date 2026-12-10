@@ -2,10 +2,29 @@ import { useEffect, useRef, useState } from 'react';
 import { spokenLength } from '../format.js';
 import { BackIcon } from './Icons.jsx';
 import CrisisLink from './CrisisLink.jsx';
+import HomeScreenCard from './HomeScreenCard.jsx';
 
 const LONG_NOTE_CHARS = 320;
 
-export default function ReplyScreen({ entry, onBack, onOpenCrisis }) {
+const LIGHTER = [
+  ['lighter', 'Lighter'],
+  ['a_bit', 'A bit'],
+  ['no', 'No'],
+];
+
+// Phase 3 Reply screen, from design/Reply.html (the mood check comes in a later phase).
+export default function ReplyScreen({
+  entry,
+  stepsOn,
+  doneMessage,
+  showHomeCard,
+  onHomeCardClose,
+  onStepDone,
+  onStepNotToday,
+  onLighter,
+  onBack,
+  onOpenCrisis,
+}) {
   const replyRef = useRef(null);
   const [expanded, setExpanded] = useState(false);
   const isLong = entry.transcript.length > LONG_NOTE_CHARS;
@@ -16,6 +35,9 @@ export default function ReplyScreen({ entry, onBack, onOpenCrisis }) {
   }, []);
 
   const meta = entry.source === 'voice' ? `Just now · voice · ${spokenLength(entry.seconds)}` : 'Just now · typed';
+  const onMind = entry.onMind || [];
+  const maybeDo = entry.maybeDo || [];
+  const showStep = stepsOn && entry.tinyStep && entry.stepStatus !== 'not_today';
 
   return (
     <main className="screen reply">
@@ -39,6 +61,69 @@ export default function ReplyScreen({ entry, onBack, onOpenCrisis }) {
       <section className="reply-card" ref={replyRef} tabIndex={-1} aria-label="Reply">
         <p className="reply-card__text">{entry.reply}</p>
       </section>
+
+      {(onMind.length > 0 || maybeDo.length > 0) && (
+        <div className={`lists${onMind.length && maybeDo.length ? '' : ' lists--single'}`}>
+          {onMind.length > 0 && (
+            <section className="card list-card" aria-labelledby="mind-title">
+              <h2 id="mind-title" className="eyebrow">On your mind</h2>
+              <ul className="list-card__items">
+                {onMind.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {maybeDo.length > 0 && (
+            <section className="card list-card" aria-labelledby="do-title">
+              <h2 id="do-title" className="eyebrow">Maybe do</h2>
+              <ul className="list-card__items">
+                {maybeDo.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
+
+      {showStep && (
+        <section className="step-card" aria-labelledby="step-title">
+          <h2 id="step-title" className="step-card__eyebrow">One tiny step</h2>
+          <p className="step-card__text">{entry.tinyStep.replace(/[.!]+$/, '')}. Just one.</p>
+          {entry.stepStatus === 'done' ? (
+            <p className="step-card__done" role="status">
+              {doneMessage || 'Done.'}
+            </p>
+          ) : (
+            <div className="step-card__actions">
+              <button type="button" className="step-button step-button--done" onClick={onStepDone}>
+                Done
+              </button>
+              <button type="button" className="step-button step-button--later" onClick={onStepNotToday}>
+                Not today
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+
+      <section className="card" aria-labelledby="lighter-title">
+        <h2 id="lighter-title" className="lighter__title">Do you feel a little lighter?</h2>
+        {entry.lighter ? (
+          <p className="lighter__thanks" role="status">Thank you.</p>
+        ) : (
+          <div className="lighter__options">
+            {LIGHTER.map(([value, label]) => (
+              <button key={value} type="button" className="lighter-button" onClick={() => onLighter(value)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {showHomeCard && <HomeScreenCard onClose={onHomeCardClose} />}
 
       <div className="reply__footer">
         <CrisisLink onOpen={onOpenCrisis} />

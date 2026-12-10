@@ -2,5 +2,6 @@
 // (Wrangler bundles .txt files as plain strings.)
 import listening from './listening.txt';
 import crisisCheck from './crisis_check.txt';
+import sort from './sort.txt';
 
-export const prompts = { listening, crisisCheck };
+export const prompts = { listening, crisisCheck, sort };

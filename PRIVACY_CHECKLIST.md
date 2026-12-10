@@ -3,8 +3,8 @@
 Check every item before each pilot release. The phase in which it became true is in brackets.
 
 - [x] No account. Access is by invite code only, kept in her browser. (Phase 2)
-- [x] Entries stay on her device. Nothing she says is stored on the server, in the database or in logs. In Phase 2 nothing is stored on the phone either. (Phase 1)
-- [ ] Delete everything button. Needed once entries are saved on the phone (a later phase). Today the only stored items are the invite code and "I understand" on the first-run screen.
+- [x] Entries stay on her device. From Phase 3, each entry (date and time, voice or text, transcript, reply, the two lists, the tiny step, Done or Not today, and her lighter answer) is saved only in her browser's IndexedDB. Nothing she says is stored on the server, in the database or in logs. Crisis and silent entries are not saved anywhere. (Phase 1, saving on the phone from Phase 3)
+- [x] Delete everything button. Settings > Delete everything, with a confirm step ("This deletes all your notes on this phone. It can't be undone."). It clears every saved entry and every setting except the invite code. Verified by reopening the app: 0 entries, only the invite code left. (Phase 3)
 - [x] No ads. (Phase 1)
 - [x] No raw audio kept. Audio goes to Groq once for transcription and is dropped. Groq Zero Data Retention is on. (Phase 1, ZDR in Phase 2)
 - [x] AI disclosure on the first screen. A first-run screen says it is an AI, not a person or therapist, can't help in an emergency, and where her words go. The Talk screen footer repeats it. (Phase 2)
@@ -15,7 +15,14 @@ Check every item before each pilot release. The phase in which it became true is
 ## Phase 2 safety additions
 
 - [x] Invite code gate: no valid code, no Groq call.
-- [x] Daily caps: 30 entries per code, 300 in total, reset 00:00 UTC. No Groq call after a cap.
+- [x] Daily caps: 30 entries per code, 180 in total (was 300 until Phase 3), reset 00:00 UTC. No Groq call after a cap. A counted entry that then fails at Groq is refunded.
 - [x] Silence and phantom words never get a reply, and do not count toward caps.
 - [x] Crisis screen with fixed text only, reached by a phrase check (Layer A), a model check (Layer B), or the always-visible "Need to talk to someone now?" link.
 - [x] Crisis events are logged without content.
+
+## Phase 3 additions
+
+- [x] Receipts are computed in code from her saved history only. Never AI, never invented, never a zero or a "you haven't".
+- [x] No count or list of undone steps anywhere. "Not today" closes the card with no message.
+- [x] The sort keeps only phrases built from her own words (checked in code), and the tiny step must be one of them.
+- [x] The app can be added to the Home Screen, which WebKit exempts from Safari's 7-day storage deletion. It asks the browser to keep its storage (navigator.storage.persist).

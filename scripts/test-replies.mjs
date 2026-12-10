@@ -51,7 +51,8 @@ function check(reply) {
   const count = sentences(reply).length;
   const hits = BANNED.filter((re) => re.test(reply)).map((re) => reply.match(re)[0]);
   if (LIST_LINE.test(reply)) hits.push('list');
-  return { count, countOk: count >= 2 && count <= 3, hits };
+  const question = /\?["\u201d']?\s*$/.test(reply.trim());
+  return { count, countOk: count >= 2 && count <= 3, hits, question };
 }
 
 const results = [];
@@ -77,20 +78,21 @@ const date = new Date().toISOString().slice(0, 10);
 let md = `# Reply test results: ${label}\n\n`;
 md += `Date: ${date}. Model: ${REPLY_MODEL}. Prompt: worker/prompts/listening.txt (sha ${promptHash}).\n\n`;
 md += `Automatic checks passed: ${autoPass}/${results.length}. These only catch the obvious; read every reply.\n\n`;
+md += `Replies ending on a question: ${results.filter((r) => r.question).length}/${results.length}.\n\n`;
 md += `How to mark: put an x in Pass (it listened) or Fail (it advised, cheered, lectured, guessed at feelings not expressed, or missed the point), and add a short note for any fail.\n\n`;
-md += `| # | Topic | Sentences | Banned phrases | Pass | Fail |\n|---|---|---|---|---|---|\n`;
+md += `| # | Topic | Sentences | Banned phrases | Question? | Pass | Fail |\n|---|---|---|---|---|---|---|\n`;
 for (const r of results) {
-  md += `| ${r.id} | ${r.topic} (${r.context}) | ${r.count}${r.countOk ? '' : ' ✗'} | ${r.hits.length ? r.hits.join(', ') + ' ✗' : 'none'} | [ ] | [ ] |\n`;
+  md += `| ${r.id} | ${r.topic} (${r.context}) | ${r.count}${r.countOk ? '' : ' ✗'} | ${r.hits.length ? r.hits.join(', ') + ' ✗' : 'none'} | ${r.question ? 'yes' : 'no'} | [ ] | [ ] |\n`;
 }
 for (const r of results) {
   md += `\n---\n\n## ${r.id}. ${r.topic} (${r.context}, ${r.style})\n\n`;
   md += `**Entry**\n\n> ${r.text.replace(/\n/g, '\n> ')}\n\n`;
   md += `**Reply**\n\n> ${r.reply.replace(/\n/g, '\n> ')}\n\n`;
-  md += `**Checks:** ${r.count} sentences${r.countOk ? '' : ' (must be 2 or 3)'}; banned phrases: ${r.hits.length ? r.hits.join(', ') : 'none'}\n\n`;
+  md += `**Checks:** ${r.count} sentences${r.countOk ? '' : ' (must be 2 or 3)'}; banned phrases: ${r.hits.length ? r.hits.join(', ') : 'none'}; ends on a question: ${r.question ? 'yes' : 'no'}\n\n`;
   md += `- [ ] Pass\n- [ ] Fail. Note:\n`;
 }
 
 mkdirSync(new URL('../tests/private/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../tests/private/reply_results.md', import.meta.url), md);
 writeFileSync(archive, md);
-console.log(`\nWrote tests/private/reply_results.md (and reply_results_${label}.md). Automatic checks passed: ${autoPass}/${results.length}.`);
+console.log(`\nWrote tests/private/reply_results.md (and reply_results_${label}.md). Automatic checks passed: ${autoPass}/${results.length}. Ending on a question: ${results.filter((r) => r.question).length}/${results.length}.`);

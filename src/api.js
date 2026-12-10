@@ -49,19 +49,21 @@ async function post(path, code, init) {
   return data;
 }
 
-// Send either { text } or { audio: Blob, seconds }.
-// Resolves to { status: 'reply', transcript, reply } | { status: 'crisis' } | { status: 'silence' }.
-export async function sendEntry(entry, code) {
+// Send either { text } or { audio: Blob, seconds }. `steps` is her Tiny steps setting.
+// Resolves to { status: 'reply', transcript, reply, sort } | { status: 'crisis' } | { status: 'silence' }.
+// sort is { on_mind, maybe_do, tiny_step } or null if the sort could not run.
+export async function sendEntry(entry, code, { steps = true } = {}) {
   if (entry.text !== undefined) {
     return post('/api/entry', code, {
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: entry.text }),
+      body: JSON.stringify({ text: entry.text, steps }),
     });
   }
   const baseType = entry.audio.type.split(';')[0];
   const form = new FormData();
   form.append('audio', entry.audio, `recording.${EXTENSIONS[baseType] || 'webm'}`);
   form.append('seconds', String(Math.round(entry.seconds)));
+  form.append('steps', steps ? 'true' : 'false');
   return post('/api/entry', code, { body: form });
 }
 

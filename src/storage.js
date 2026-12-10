@@ -1,9 +1,11 @@
-// The only things this app keeps on her phone (in localStorage): that she read the
-// first-run screen, and her invite code. Nothing she says is stored.
+// Small settings kept in localStorage. Her entries live in IndexedDB (see db.js).
+// Nothing she says is stored here.
 
 const KEYS = {
   disclosure: 'afwl.disclosureAccepted',
   code: 'afwl.inviteCode',
+  stepsOff: 'afwl.stepsOff',
+  homeCardDone: 'afwl.homeCardDone',
 };
 
 function get(key) {
@@ -29,4 +31,27 @@ export const store = {
   getCode: () => get(KEYS.code),
   setCode: (code) => set(KEYS.code, code),
   clearCode: () => set(KEYS.code, null),
+  stepsOn: () => get(KEYS.stepsOff) !== '1',
+  setStepsOn: (on) => set(KEYS.stepsOff, on ? null : '1'),
+  homeCardDone: () => get(KEYS.homeCardDone) === '1',
+  setHomeCardDone: () => set(KEYS.homeCardDone, '1'),
+
+  // "Delete everything": every setting except the invite code.
+  clearAllExceptCode: () => {
+    for (const [name, key] of Object.entries(KEYS)) if (name !== 'code') set(key, null);
+  },
 };
+
+// Running from the Home Screen (not a browser tab)?
+export function isInstalled() {
+  return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+// Ask the browser to keep our storage. Safari grants this mainly to Home Screen apps.
+export async function askToPersist() {
+  try {
+    if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist();
+  } catch {
+    // Not supported: nothing to do.
+  }
+}

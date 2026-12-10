@@ -6,13 +6,14 @@
 //
 // Order for every entry:
 //   1. invite code  2. daily caps  3. transcribe (voice)  4. silence check (not counted)
-//   5. count it  6. Layer A phrase check  7. Layer B model check alongside the reply
+//   5. count it  6. Layer A phrase check  7. Layer B model check and the sort, alongside the reply
 
 import { transcribe, GroqError } from './groq.js';
 import { generateReply } from './reply.js';
 import { checkConcern } from './safety.js';
+import { sortEntry } from './sort.js';
 import { isSilentTranscript } from './silence.js';
-import { isValidCode, hasRoom, countEntry } from './access.js';
+import { isValidCode, hasRoom, countEntry, refundEntry } from './access.js';
 import { layerA } from '../shared/crisis.js';
 import { prompts } from './prompts/index.js';
 
@@ -69,7 +70,7 @@ async function readEntry(request) {
     const text = typeof body?.text === 'string' ? body.text.trim() : '';
     if (!text) return { error: [400, 'empty'] };
     if (text.length > MAX_TEXT_CHARS) return { error: [413, 'tooLongText'] };
-    return { source: 'text', text };
+    return { source: 'text', text, steps: body.steps !== false };
   }
 
   if (type.startsWith('multipart/form-data')) {
@@ -88,7 +89,7 @@ async function readEntry(request) {
     const fileName = AUDIO_TYPES[baseType];
     if (!fileName) return { error: [415, 'badRequest'] };
 
-    return { source: 'voice', audio, fileName, seconds };
+    return { source: 'voice', audio, fileName, seconds, steps: form.get('steps') !== 'false' };
   }
 
   return { error: [415, 'badRequest'] };
@@ -118,6 +119,7 @@ async function handleEntry(request, env) {
   const entry = await readEntry(request);
   if (entry.error) return fail(...entry.error);
 
+  let countedDay = null; // set once this entry is counted, so a Groq failure can refund it
   try {
     // 3. Transcribe voice. 4. Silence is not counted and gets no reply.
     let text = entry.text;
@@ -130,14 +132,15 @@ async function handleEntry(request, env) {
     }
 
     // 5. Count it.
-    let withinCap;
+    let counted;
     try {
-      withinCap = await countEntry(env, code);
+      counted = await countEntry(env, code);
     } catch (err) {
       logError({ kind: 'db', step: 'count', name: err?.name });
       return fail(503, 'busy');
     }
-    if (!withinCap) {
+    countedDay = counted.day;
+    if (!counted.withinCap) {
       logEvent('cap_reached');
       return fail(429, 'cap', { status: 'cap' });
     }
@@ -148,13 +151,14 @@ async function handleEntry(request, env) {
       return json({ status: 'crisis' });
     }
 
-    // 7. Layer B alongside the reply. CONCERN discards the reply.
-    const [replyResult, label] = await Promise.all([
+    // 7. Layer B and the sort alongside the reply. CONCERN discards everything.
+    const [replyResult, label, sorted] = await Promise.all([
       generateReply(env.GROQ_API_KEY, text, prompts.listening).then(
         (reply) => ({ reply }),
         (error) => ({ error })
       ),
       checkConcern(env.GROQ_API_KEY, text, prompts.crisisCheck),
+      sortEntry(env.GROQ_API_KEY, text, prompts.sort),
     ]);
 
     if (label === 'CONCERN') {
@@ -166,10 +170,21 @@ async function handleEntry(request, env) {
     if (replyResult.error) throw replyResult.error;
     if (!replyResult.reply) {
       logError({ kind: 'empty_reply' });
+      await refund(env, code, countedDay);
       return fail(502, 'busy');
     }
 
-    return json({ status: 'reply', transcript: text, reply: replyResult.reply });
+    // The sort never blocks the reply. If it failed, the lists and step are simply hidden.
+    // No tiny step when steps are off, or when the safety check could not run.
+    let sort = null;
+    if (sorted) {
+      sort = { ...sorted };
+      if (!entry.steps || label !== 'SAFE') sort.tiny_step = null;
+    } else {
+      logError({ kind: 'sort_unavailable' });
+    }
+
+    return json({ status: 'reply', transcript: text, reply: replyResult.reply, sort });
   } catch (err) {
     // Log only what kind of failure it was. Never the user's words.
     if (err instanceof GroqError) {
@@ -177,7 +192,19 @@ async function handleEntry(request, env) {
     } else {
       logError({ kind: 'unexpected', name: err?.name });
     }
+    await refund(env, code, countedDay);
     return fail(503, 'busy');
+  }
+}
+
+// Give the count back when Groq fails after counting, so it doesn't use one of her daily entries.
+async function refund(env, code, day) {
+  if (!day) return; // not counted yet (for example, transcription failed first)
+  try {
+    await refundEntry(env, code, day);
+    logEvent('count_refunded');
+  } catch (err) {
+    logError({ kind: 'db', step: 'refund', name: err?.name });
   }
 }
 

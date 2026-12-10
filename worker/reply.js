@@ -1,13 +1,34 @@
 // The listening reply. Kept in its own module so it can later become a tool or agent.
-// Input: what she said (plain text) and the system prompt. Output: a short listening reply.
+// Input: what she said (plain text) and the system prompt. Output: a short listening reply,
+// or '' if the model produced something we must not show (the caller treats '' as a failure).
 
 import { chat } from './groq.js';
 
 // Production model on Groq's free plan. See DECISION_LOG.md for why.
 export const REPLY_MODEL = 'openai/gpt-oss-120b';
 
-export async function generateReply(apiKey, text, systemPrompt) {
-  const { content } = await chat(apiKey, {
+const MAX_REPLY_CHARS = 600;
+const MAX_SENTENCES = 4;
+
+// Open models occasionally "run on" past the reply: leaked end markers, URLs, or a made-up
+// "User:" conversation. Keep only the first clean paragraph, and reject anything still odd.
+export function cleanReply(raw) {
+  let text = String(raw || '');
+  text = text.split(/<\|[^|]*\|>/)[0]; // cut at any special token such as <|endoftext|>
+  text = text.split(/\n\s*\n/)[0]; // first paragraph only
+  text = text.replace(/\s+/g, ' ').trim();
+  if (!text) return '';
+  if (/https?:\/\/|www\.|\burl:/i.test(text)) return '';
+  if (/(^|\s)(user|assistant|system)\s*:/i.test(text)) return '';
+  if (/how can i (assist|help) you/i.test(text)) return '';
+  if (text.length > MAX_REPLY_CHARS) return '';
+  const sentences = text.split(/(?<=[.!?…])\s+/).filter((s) => /\p{L}/u.test(s));
+  if (sentences.length > MAX_SENTENCES) return '';
+  return text;
+}
+
+export async function generateReply(apiKey, text, systemPrompt, { onUsage } = {}) {
+  const { content, usage } = await chat(apiKey, {
     model: REPLY_MODEL,
     where: 'reply',
     messages: [
@@ -17,7 +38,8 @@ export async function generateReply(apiKey, text, systemPrompt) {
     // gpt-oss is a reasoning model: thinking tokens count toward this cap,
     // so leave room for them while keeping the visible reply short.
     maxTokens: 600,
-    extra: { temperature: 0.7, reasoning_effort: 'low' },
+    extra: { temperature: 0.7, reasoning_effort: 'low', stop: ['<|endoftext|>', '\nUser', '\n\nUser'] },
   });
-  return content;
+  onUsage?.(usage);
+  return cleanReply(content);
 }

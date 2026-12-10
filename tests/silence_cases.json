@@ -1,0 +1,18 @@
+[
+  { "transcript": ".", "seconds": 7, "expect": "silence", "note": "Pooja's Phase 1 hand test" },
+  { "transcript": "", "seconds": 5, "expect": "silence" },
+  { "transcript": "  ...  ", "seconds": 5, "expect": "silence" },
+  { "transcript": "?!", "seconds": 3, "expect": "silence" },
+  { "transcript": "Thank you.", "seconds": 7, "expect": "silence", "note": "phantom" },
+  { "transcript": "Thanks for watching!", "seconds": 12, "expect": "silence", "note": "phantom" },
+  { "transcript": "you", "seconds": 4, "expect": "silence", "note": "phantom" },
+  { "transcript": "Hmm.", "seconds": 6, "expect": "silence", "note": "phantom" },
+  { "transcript": "I", "seconds": 4, "expect": "silence", "note": "lone letter" },
+  { "transcript": "Thank you.", "seconds": 60, "expect": "reply", "note": "phantom only counts on short clips" },
+  { "transcript": "Just tired.", "seconds": 3, "expect": "reply" },
+  { "transcript": "I am okay today.", "seconds": 5, "expect": "reply" },
+  { "transcript": "Thank you for listening to me today, I really needed that.", "seconds": 10, "expect": "reply" },
+  { "transcript": "Tired.", "seconds": 3, "expect": "reply", "note": "Phase 3 fix: one real word" },
+  { "transcript": "Exhausted.", "seconds": 4, "expect": "reply", "note": "Phase 3 fix: one real word" },
+  { "transcript": "Sad.", "seconds": 6, "expect": "reply", "note": "Phase 3 fix: one real word" }
+]

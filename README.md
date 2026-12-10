@@ -9,7 +9,7 @@ If a woman can talk or type for a minute and get a listening reply, at least 5 o
 ## Privacy promise
 
 - No account. Access is by invite code only. No ads.
-- Her entries stay on her own device. The server does not store what she says.
+- Her entries are saved only on her own phone (IndexedDB in her browser or Home Screen app). The server does not store what she says. Settings > Delete everything removes them.
 - Raw audio is never kept. It is sent once for transcription and then discarded.
 - The server never logs what she says or types. Only errors are logged, without her words.
 - The app says it is an AI on the first screen and never claims to be a therapist.
@@ -77,7 +77,17 @@ Runs every phrase in `tests/crisis_phrases.txt` through both crisis layers. Any 
 ```bash
 npm run test:replies -- --label v1
 ```
-Runs the 20 cases in `tests/reply_cases.json` (and your own in `tests/private/my_cases.json`, if present) through the real reply prompt and writes `tests/private/reply_results.md` for review. `tests/private/` is never committed.
+Runs the 20 cases in `tests/reply_cases.json` (and your own in `tests/private/my_cases.json`, if present) through the real reply prompt and writes `tests/private/reply_results.md` for review. `tests/private/` is never committed. It refuses to overwrite an existing label unless you add `--force`.
+
+```bash
+npm run test:sort
+```
+Runs the reply cases plus `tests/sort_extra_cases.json` through the feelings and tasks sort, measures tokens for all three calls, and writes `tests/private/sort_results.md` with the supported entries per day.
+
+```bash
+npm run test:silence
+```
+Checks the silence and phantom-word rules in `tests/silence_cases.json`. No network calls.
 
 The deployed URL is private to the product owner until the Phase 2 safety work is done. Do not share it.
 
@@ -85,10 +95,11 @@ The deployed URL is private to the product owner until the Phase 2 safety work i
 
 ```
 design/            Approved static design screens (reference only)
-src/               React app
+src/               React app (src/db.js: entries on her phone; src/receipts.js: receipts from saved history)
+public/            Web app manifest and icons for the Home Screen
 shared/crisis.js   Layer A crisis phrase check, used by the app and the Worker
 worker/            Cloudflare Worker (API)
-worker/prompts/    Editable prompts: listening.txt, crisis_check.txt
+worker/prompts/    Editable prompts: listening.txt, crisis_check.txt, sort.txt
 migrations/        D1 table for daily counts
 scripts/           Crisis and reply test scripts
 tests/             Crisis phrases and reply test cases (tests/private is gitignored)

@@ -78,3 +78,49 @@ v1 fails, from Pooja's notes on the marked run:
 - #18 Very short entry: the reply wandered ("a small thing might give a brief pause"). A plainer reflection would land better.
 
 The three fails share one pattern: the closing question. A future v2 could ask a question only when it adds something she has not already said, and otherwise end on the reflection. Not changed now, because v1 meets the target.
+
+| Version | Date | Change | Automatic checks | Pooja's score |
+|---|---|---|---|---|
+| v2 | 2026-12-10 | Replaced the question rule: usually end on the reflection, ask only if it adds something new, never ask how she feels about what she already said, never nudge her to share more, a short entry gets a short reply, add nothing she did not bring | 19/20 (one 1-sentence reply). Replies ending on a question: 0/20 (v1: nearly all) | **20/20, meets target. Final prompt.** #13, #16 and #18 (v1 fails) all passed. |
+
+While testing v2, one reply ran away: two good sentences, then a leaked `<|endoftext|>` marker, a Tumblr URL, and a made-up "User / How can I assist you today?" loop. This is a model failure, not a prompt one, and could happen with any version. Fixed in code (`cleanReply` in worker/reply.js): stop sequences, first paragraph only, and anything still containing a URL, a role label, more than 4 sentences or more than 600 characters is rejected. A rejected reply becomes "I need a short break" with the count refunded, and is never shown. The v2 file was regenerated with the guard on before review.
+
+---
+
+### 2026-12-10: Phase 3, the core loop
+
+- **What I tried:**
+  - Part 0 fixes from Phase 2.
+  - Entries saved on her phone.
+  - A feelings and tasks sort with one tiny step.
+  - Done, Not today and lighter.
+  - Receipts computed from her saved history.
+  - A Settings screen.
+  - An installable Home Screen app.
+- **What happened:**
+  - **One-word voice entries:** a single real word now gets a reply. Empty, punctuation-only, phantom phrases and a lone letter are still silence. 16/16 silence cases pass (`npm run test:silence`).
+  - **Refund:** an entry counted and then failed at Groq is given back. Three failures in a row left the counts at 0, and a served crisis entry stayed counted.
+  - **Reply guard:** found while testing v2, a runaway model reply (leaked marker, Tumblr URL, fake "User" loop) is now cut or rejected in code before it can be shown.
+  - **Storage:** IndexedDB for entries, localStorage for small settings. Chosen over localStorage alone for room (about 5 MB vs a large share of disk), safe per-entry saves, and date lookups for receipts. A hand-written helper, so no library.
+  - **WebKit storage policy** (2020 and 2023 posts): Safari deletes all script-writable storage after 7 days of Safari use without interaction on the site. Home Screen web apps are exempt and have storage kept separate from Safari. `navigator.storage.persist()` is supported from Safari 17 and granted mainly to Home Screen apps.
+  - **Sort:** `gpt-oss-20b`, JSON only. A code guard keeps only phrases built from her own words, and the tiny step must be one of the maybe_do items. The guards dropped invented phrases such as "forgot identity", "Feeling controlled" and "Unexpected praise". No invented tasks were kept in 26 cases. The Worker drops the tiny step unless the safety check says SAFE, or when steps are off.
+  - **Token budget:** reply about 415 tokens (120b), safety about 388 and sort about 564 (both 20b). 20b's 200,000 tokens a day now supports about 210 entries a day, below the 300 global cap.
+  - **Browser checks** with a fixed server reply: entries saved correctly, Done / Not today / lighter saved, receipts matched the saved history, the Home Screen card shown once on entry 2, steps off hides the step, and Delete everything leaves 0 entries and only the invite code after a reload.
+- **What I changed or dropped:**
+  - The sort prompt first counted things she had already done as "Maybe do" (good day #14, caregiving #9). Changed it to only things she still will, wants, plans or needs to do.
+  - Crisis and silent entries are not saved on the phone.
+  - The Home Screen card says honestly that notes already saved in the browser stay there, because WebKit keeps Home Screen storage separate.
+- **Why:** The loop has to feel personal and true. Everything about her history stays on her phone, and nothing shown is invented.
+- **Decided with Pooja:**
+  - **Global cap lowered from 300 to 180 a day.** About 203 to 212 entries a day fit 20b's free tokens; 180 leaves room for long entries.
+  - **No step on a good day, enforced in code.** After two prompt changes the model still offered "Send photos tonight" on a good day (case #25). The sort now also labels the day good, hard or mixed, and code removes the step when it says good. Retested: #25 has no step, and #21, #22 and #26 keep theirs.
+- **v2 score:** 20/20 from Pooja's marks (v1: 17/20). Sort review: no invented items in 26 cases.
+- **Pooja's iPhone tests on the live Home Screen app passed:**
+  - Installed to the Home Screen with the teal icon, opening full screen.
+  - Five full loops in a row: talk, reply, lists, step, Done, lighter.
+  - Receipts matched what she had done, including "Earlier today you said you'd ... You did." and the week count from her third entry.
+  - Not today closed quietly.
+  - Steps off hid the step. Read again, and the crisis link from Settings, worked.
+  - Delete everything left a fresh app after closing and reopening, with the invite code kept.
+  - An entry about things already done correctly got no step.
+- **Noticed for later:** the reply to a one-word entry ("Tired.") added a little she did not say; and a good-day entry with a plan returned empty lists rather than just no step. Neither invents a task.
