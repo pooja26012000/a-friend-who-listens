@@ -19,3 +19,24 @@ One entry per meaningful decision or experiment. Newest at the bottom.
 - **What happened:** Set up the repo with only five packages: react, react-dom, vite, @vitejs/plugin-react, and wrangler (as a local dev dependency, no global install). Local dev is `vite build` followed by `wrangler dev`, so local runs behave the same as the deployed Worker.
 - **What I changed or dropped:** Dropped `@cloudflare/vite-plugin` (instant hot reload of Worker and app together) to keep dependencies minimal. The cost is rebuilding after frontend changes. Wrote the scaffold by hand instead of using `npm create vite`.
 - **Why:** Everything has a usable free tier with no card needed. One Worker means one deploy and one URL with no CORS setup. Groq is fast enough for a reply that feels conversational, and its free plan includes Whisper for transcription. Keys stay server side in Cloudflare secrets, which matters because the repo is public from day one.
+
+---
+
+### 2026-12-10: Phase 1, thinnest working slice
+
+- **What I tried:** Built the Talk and Reply screens from the approved design, press-and-hold voice recording with MediaRecorder, and one Worker endpoint (`POST /api/entry`) that takes audio or text, transcribes audio with Groq `whisper-large-v3-turbo`, and returns a listening reply from a Groq chat model. Deployed to a private workers.dev URL.
+- **What happened:**
+  - Typed and voice entries work end to end locally and on the live URL. Replies come back in about 0.5 s for text and about 1 s for voice.
+  - The Worker accepted both audio formats: `audio/webm` recorded by Chrome's MediaRecorder, and `audio/mp4` (the iPhone Safari format, tested both from Chrome's MediaRecorder and a macOS AAC file). Transcripts were word for word.
+  - Limits (4000 characters, 3 minutes, 10 MB) return kind messages. A bad key or Groq failure returns "I need a short break. Try again in a little while." with no retry.
+  - Real microphone tests on the live URL passed in Mac Chrome (19 s), iPhone Safari (31 s) and Android Chrome (32 s), with accurate transcripts and on-prompt replies.
+  - On Android the first try showed the "microphone is off" message because Android had not given Chrome itself microphone access (Settings > Apps > Chrome > Permissions). After allowing it there, recording worked. Changed the app's message from "browser settings" to "browser or phone settings" so she knows where to look.
+  - The built bundle contains no key. Live and local logs contain no user text.
+  - The first deploy failed at the workers.dev step on a brand-new account (Cloudflare error 10007, a timing race). Re-running the deploy fixed it, and the HTTPS certificate took a few minutes.
+- **What I changed or dropped:**
+  - Chose `openai/gpt-oss-120b` for replies, with `reasoning_effort: low`. Compared it with `openai/gpt-oss-20b` and `qwen/qwen3.8-27b` on the same entry: 120b reflected her words most closely, 20b drifted to a generic question, and Qwen is a preview model that can be removed at short notice.
+  - Left out the "Yesterday you said..." card, mood check, lists, tiny step and lighter buttons (later phases).
+  - Recordings stop automatically at 3:00 and send what was said, rather than throwing the recording away.
+  - The text input uses 16 px instead of the design's 15 px so iPhone Safari does not zoom in on tap.
+  - Turned off per-request invocation logs and per-version preview URLs, so the logs keep only error lines and there is only one URL.
+- **Why:** The goal was the smallest end-to-end loop that a pilot user could try: talk or type, then feel heard. Everything stays on free tiers, and nothing she says is stored or logged.
