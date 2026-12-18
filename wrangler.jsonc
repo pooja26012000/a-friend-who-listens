@@ -7,6 +7,8 @@
 	// One private workers.dev URL. No extra per-version preview URLs.
 	"workers_dev": true,
 	"preview_urls": false,
+	// Optional check ins: look every 15 minutes for anyone whose time has come.
+	"triggers": { "crons": ["*/15 * * * *"] },
 	"assets": {
 		"directory": "./dist",
 		"binding": "ASSETS",

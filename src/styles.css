@@ -185,6 +185,10 @@ button { cursor: pointer; }
 .has-card .talk__stage { padding: 12px 0; gap: 10px; }
 .has-card .halo { width: 184px; height: 184px; border-radius: 92px; }
 
+/* The follow up card is taller, and shown once: make room so the typing box stays in view. */
+.has-card:has(.step-card) .talk__stage { padding: 0; }
+.has-card:has(.step-card) .talk__sub { display: none; }
+
 /* Pinned, so the way out stays on screen even when cards make Talk taller than the phone. */
 .talk__footer {
   position: sticky; bottom: 0; background: var(--bg);
@@ -521,6 +525,19 @@ button { cursor: pointer; }
   .screen { max-width: none; min-height: 0; padding: 0; }
   .card, .share__gentle { break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+/* ---------- Check ins ---------- */
+
+.settings__checkins { display: flex; flex-direction: column; gap: 14px; }
+.checkin__time { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; color: var(--text-body); }
+.checkin__time select {
+  min-height: var(--tap); padding: 0 12px; border-radius: 12px; border: 1px solid var(--input-border);
+  background: var(--card); color: var(--text); font-family: var(--font-body); font-size: 16px;
+}
+.checkin__confirm { margin-top: 2px; }
+.checkin__problem .eyebrow { margin-top: 12px; }
+.checkin__ask { margin-top: -8px; padding: 0 4px; }
+.checkin__asked { margin: -4px 0 0; padding: 0 4px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
 
 /* ---------- Motion ---------- */
 

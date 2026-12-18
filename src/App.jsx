@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import DisclosureScreen from './components/DisclosureScreen.jsx';
 import InviteScreen from './components/InviteScreen.jsx';
 import TalkScreen from './components/TalkScreen.jsx';
@@ -10,11 +10,15 @@ import InstallScreen from './components/InstallScreen.jsx';
 import ShareScreen from './components/ShareScreen.jsx';
 import HelpScreen from './components/HelpScreen.jsx';
 import KeptScreen from './components/KeptScreen.jsx';
+import FollowUpScreen from './components/FollowUpScreen.jsx';
 import { useRecorder, RECORDER_MESSAGES } from './useRecorder.js';
-import { sendEntry, reportCrisisShown, LIMITS, MESSAGES } from './api.js';
+import { sendEntry, reportCheckInTapped, reportCrisisShown, LIMITS, MESSAGES } from './api.js';
 import { store, isInstalled, askToPersist } from './storage.js';
 import { addEntry, updateEntry, getAllEntries, deleteEntry, deleteAllEntries } from './db.js';
 import { talkReceipt, doneLine, shouldNudge } from './receipts.js';
+import { DEFAULT_MINUTE, localDay, missedFollowUp, startFrom } from './checkins.js';
+import { finishTurningOff, refreshCheckIns, turnOffCheckIns, turnOnCheckIns } from './push.js';
+import { kv } from './kv.js';
 import { layerA } from '../shared/crisis.js';
 
 // In a browser tab, offer the Home Screen before her first entry (Safari keeps Home Screen
@@ -32,13 +36,16 @@ function firstView() {
 
 // Entries are saved only on this phone (IndexedDB). The server keeps nothing.
 export default function App() {
-  const [view, setView] = useState(firstView); // disclosure | invite | install | talk | loading | reply | crisis | settings | share | help | kept
+  const [view, setView] = useState(firstView); // disclosure | invite | install | talk | loading | reply | crisis | settings | share | help | kept | followup
   const [returnTo, setReturnTo] = useState({ crisis: 'talk', disclosure: 'talk', share: 'talk' });
   const [code, setCode] = useState(store.getCode);
   const [inviteMessage, setInviteMessage] = useState('');
   const [stepsOn, setStepsOn] = useState(store.stepsOn);
   const [fullNotes, setFullNotes] = useState(store.showFullNotes);
   const [showNudge, setShowNudge] = useState(false);
+  const [checkInMinute, setCheckInMinute] = useState(() => store.checkIn()?.minute ?? null); // null: off
+  const [showStep, setShowStep] = useState(false); // her step may appear in notifications
+  const [followUp, setFollowUp] = useState(null); // { entry, message } from a check in
   const [entries, setEntries] = useState([]); // saved history, oldest first
   const [waiting, setWaiting] = useState([]); // kept without a reply, oldest first
   const [kept, setKept] = useState(null); // { record, message } on the Kept screen
@@ -63,6 +70,106 @@ export default function App() {
   useEffect(() => {
     refreshEntries();
     if (isInstalled()) askToPersist();
+  }, []);
+
+  // ---------- Check ins ----------
+
+  // Two dates kept on this phone: when the last check in arrived, and how long to stay quiet.
+  const checkInDates = async () => {
+    const [lastCheckIn, quietUntil] = await Promise.all([kv.get('lastCheckIn'), kv.get('quietUntil')]).catch(() => []);
+    if (quietUntil && quietUntil <= localDay()) await kv.remove('quietUntil').catch(() => {});
+    return { lastCheckIn, quietUntil };
+  };
+
+  // An entry showed the crisis screen: no check in for the rest of today and all of tomorrow.
+  const stayQuiet = () => kv.set('quietUntil', localDay(new Date(), 2)).catch(() => {});
+
+  const turnOn = async (minute) => {
+    const all = [...entries, ...waiting];
+    const result = await turnOnCheckIns(store.getCode(), minute, async () => startFrom(all, await checkInDates()));
+    if (result === 'ok') setCheckInMinute(minute);
+    return result;
+  };
+
+  const turnOff = async () => {
+    setCheckInMinute(null);
+    setFollowUp(null);
+    await turnOffCheckIns(store.getCode());
+  };
+
+  const changeTime = async (minute) => {
+    store.setCheckIn({ ...store.checkIn(), minute });
+    setCheckInMinute(minute);
+    if ((await refreshCheckIns(store.getCode()).catch(() => true)) === false) setCheckInMinute(null);
+  };
+
+  const changeShowStep = (on) => {
+    setShowStep(on);
+    kv.set('showStep', on).catch(() => {});
+  };
+
+  const checkOnStepTomorrow = async () => {
+    const result = checkInMinute === null ? await turnOn(DEFAULT_MINUTE) : 'ok';
+    if (result === 'ok') await changeEntry({ followUpOn: localDay(new Date(), 1) });
+    return result;
+  };
+
+  // She tapped a check in. A step follow up opens on that step, anything else on Talk.
+  const openCheckIn = async (entryId) => {
+    if (firstView() !== 'talk') return;
+    reportCheckInTapped(store.getCode());
+    const all = await refreshEntries();
+    const step = all.find((e) => e.id === entryId && e.tinyStep && !e.stepStatus);
+    setFollowUp(step ? { entry: step, message: null } : null);
+    setView(step ? 'followup' : 'talk');
+  };
+
+  const answerFollowUp = async (changes) => {
+    await updateEntry(followUp.entry.id, changes).catch(() => {});
+    const all = await refreshEntries();
+    if (changes.stepStatus === 'done') setFollowUp({ ...followUp, message: doneLine(all) || 'Done.' });
+    else {
+      setFollowUp(null);
+      setView('talk');
+    }
+  };
+  const followUpDone = () => answerFollowUp({ stepStatus: 'done', stepDoneAt: new Date().toISOString() });
+  const followUpNotYet = () => answerFollowUp({ stepStatus: 'not_yet' });
+
+  // Every time the app is opened or comes back to the front.
+  const appOpened = async () => {
+    const tap = window.location.hash.match(/^#check-in(?:-(\d+))?$/);
+    if (tap) {
+      window.history.replaceState(null, '', '/');
+      await openCheckIn(tap[1] ? Number(tap[1]) : null);
+    }
+    const currentCode = store.getCode();
+    await finishTurningOff(currentCode);
+    if (!store.checkIn()) return;
+    if ((await refreshCheckIns(currentCode).catch(() => true)) === false) setCheckInMinute(null);
+    if (tap) return;
+    // She wrote today, so the check in was skipped: show its step follow up here, once.
+    const all = await getAllEntries().catch(() => []);
+    const missed = store.stepsOn() ? missedFollowUp(all, await checkInDates()) : null;
+    if (missed) await updateEntry(missed.id, { followUpShown: true }).catch(() => {});
+    // Tapping a notification also brings the app to the front: leave the step it opened alone.
+    if (latest.current.view !== 'followup') setFollowUp(missed && { entry: missed, message: null });
+  };
+
+  const latest = useRef({});
+  latest.current = { appOpened, openCheckIn, view };
+
+  useEffect(() => {
+    latest.current.appOpened();
+    kv.get('showStep').then((on) => setShowStep(on === true)).catch(() => {});
+    const onVisible = () => document.visibilityState === 'visible' && latest.current.appOpened();
+    const onMessage = (e) => e.data?.type === 'check-in' && latest.current.openCheckIn(e.data.entryId);
+    document.addEventListener('visibilitychange', onVisible);
+    navigator.serviceWorker?.addEventListener('message', onMessage);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      navigator.serviceWorker?.removeEventListener('message', onMessage);
+    };
   }, []);
 
   useEffect(() => {
@@ -159,6 +266,7 @@ export default function App() {
 
       if (data.status === 'crisis') {
         // Already logged by the Worker. Not saved. No generated text is shown.
+        stayQuiet();
         if (meta.kept?.id != null) {
           await deleteEntry(meta.kept.id).catch(() => {});
           await refreshEntries();
@@ -216,6 +324,7 @@ export default function App() {
     // Layer A in the browser: clear crisis language never leaves the phone.
     if (layerA(trimmed)) {
       setText('');
+      stayQuiet();
       openCrisis('A_browser', 'talk');
       return;
     }
@@ -251,7 +360,12 @@ export default function App() {
     } catch {
       // If the database is already gone there is nothing to delete.
     }
+    if (store.checkIn()) await turnOffCheckIns(store.getCode());
+    await kv.clear().catch(() => {});
     store.clearAllExceptCode();
+    setCheckInMinute(null);
+    setShowStep(false);
+    setFollowUp(null);
     setEntries([]);
     setWaiting([]);
     setKept(null);
@@ -302,7 +416,7 @@ export default function App() {
   }
 
   if (view === 'crisis') {
-    const back = returnTo.crisis === 'reply' && entry ? 'reply' : ['settings', 'kept'].includes(returnTo.crisis) ? returnTo.crisis : 'talk';
+    const back = returnTo.crisis === 'reply' && entry ? 'reply' : ['settings', 'kept', 'followup'].includes(returnTo.crisis) ? returnTo.crisis : 'talk';
     return <CrisisScreen onBack={() => setView(back)} />;
   }
 
@@ -336,6 +450,21 @@ export default function App() {
     );
   }
 
+  if (view === 'followup' && followUp) {
+    return (
+      <FollowUpScreen
+        followUp={followUp}
+        onDone={followUpDone}
+        onNotYet={followUpNotYet}
+        onOpenCrisis={() => openCrisis('link', 'followup')}
+        onBack={() => {
+          setFollowUp(null);
+          setView('talk');
+        }}
+      />
+    );
+  }
+
   if (view === 'settings') {
     return (
       <SettingsScreen
@@ -343,6 +472,15 @@ export default function App() {
         onToggleSteps={(on) => {
           store.setStepsOn(on);
           setStepsOn(on);
+          kv.set('stepsOff', !on).catch(() => {});
+        }}
+        checkIns={{
+          minute: checkInMinute,
+          showStep,
+          onTurnOn: turnOn,
+          onTurnOff: turnOff,
+          onChangeTime: changeTime,
+          onChangeShowStep: changeShowStep,
         }}
         fullNotes={fullNotes}
         onChangeNotes={(full) => {
@@ -370,6 +508,7 @@ export default function App() {
         stepsOn={stepsOn}
         fullNotes={fullNotes}
         showNudge={showNudge}
+        checkIn={{ minute: checkInMinute, showStep, onAsk: checkOnStepTomorrow }}
         doneMessage={doneMessage}
         showHomeCard={showHomeCard}
         onHomeCardClose={() => setShowHomeCard(false)}
@@ -399,6 +538,9 @@ export default function App() {
       onLookBack={() => openShare('talk')}
       waiting={waiting.length > 0}
       onTryAgain={() => tryAgain(waiting[0])}
+      followUp={followUp}
+      onFollowUpDone={followUpDone}
+      onFollowUpNotYet={followUpNotYet}
       receipt={talkReceipt(entries)}
     />
   );

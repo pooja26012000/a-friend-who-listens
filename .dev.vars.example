@@ -2,3 +2,7 @@
 GROQ_API_KEY=your-groq-key-here
 # Invite codes, comma separated, e.g. ABCD-2345,EFGH-6789
 INVITE_CODES=CHANGE-ME1
+# Check in notifications. Make these with: node scripts/make-push-keys.mjs https://the-app-address
+VAPID_PUBLIC_KEY=made-by-the-script
+VAPID_PRIVATE_KEY=made-by-the-script
+VAPID_SUBJECT=https://example.com

@@ -15,6 +15,7 @@ If a woman can talk or type for a minute and get a listening reply, at least 5 o
 - The app says it is an AI on the first screen and never claims to be a therapist.
 - If she says something that suggests she may be in danger, the app shows fixed crisis-line information instead of an AI reply.
 - If the safety check can't run, no reply is shown. Her entry is kept on her phone with a Try again button.
+- Optional check ins are off by default. The server sends an empty notification at the time she picks, and her phone writes the words.
 - API keys live only in Cloudflare secrets and a local `.dev.vars` file that is never committed.
 
 See [PRIVACY_CHECKLIST.md](PRIVACY_CHECKLIST.md).
@@ -60,6 +61,10 @@ npx wrangler secret put GROQ_API_KEY
 npx wrangler secret put INVITE_CODES
 ```
 ```bash
+node scripts/make-push-keys.mjs https://the-app-address
+```
+Then save `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` from `.dev.vars` the same way, with `npx wrangler secret put`. Never change them once people have turned on check ins: new keys cancel every phone.
+```bash
 npx wrangler d1 migrations apply DB --remote
 ```
 ```bash
@@ -91,6 +96,12 @@ npm run test:worker
 Runs the real Worker against a fake Groq: no unchecked reply is ever sent, refunds, the global cap, and no words in logs. No network calls.
 
 ```bash
+npm run test:checkins
+npm run test:followups
+```
+Check in rules on the server (real Worker and SQL, fake push service) and the wording on the phone. No network calls.
+
+```bash
 npm run test:lookback
 ```
 Checks every number on the share page against `tests/lookback_entries.json`. No network calls.
@@ -106,12 +117,13 @@ The deployed URL is private to the product owner until the Phase 2 safety work i
 
 ```
 design/            Approved static design screens (reference only)
-src/               React app (src/db.js: entries on her phone; src/receipts.js: receipts from saved history; src/lookback.js: the share page)
+src/               React app (src/db.js: entries on her phone; src/receipts.js: receipts from saved history; src/lookback.js: the share page;
+                   src/checkins.js: what a check in says; src/sw.js: service worker, built by vite.sw.config.js)
 public/            Web app manifest and icons for the Home Screen
 shared/            crisis.js: Layer A crisis phrase check. themes.js: the fixed theme list. Used by the app and the Worker
 worker/            Cloudflare Worker (API)
 worker/prompts/    Editable prompts: listening.txt, crisis_check.txt, sort.txt
-migrations/        D1 table for daily counts
+migrations/        D1 tables for daily counts and check ins
 scripts/           Crisis and reply test scripts
 tests/             Crisis phrases and reply test cases (tests/private is gitignored)
 wrangler.jsonc     Worker, static assets and D1 config

@@ -9,6 +9,8 @@ const KEYS = {
   continueInBrowser: 'afwl.continueInBrowser',
   fullNotes: 'afwl.fullNotes',
   nudgedAt: 'afwl.nudgedAt',
+  checkIn: 'afwl.checkIn',
+  checkInOffPending: 'afwl.checkInOffPending',
 };
 
 function get(key) {
@@ -40,14 +42,26 @@ export const store = {
   setShowFullNotes: (full) => set(KEYS.fullNotes, full ? '1' : null),
   nudgedAt: () => get(KEYS.nudgedAt),
   setNudgedAt: (iso) => set(KEYS.nudgedAt, iso),
+  // { minute, endpoint } while check ins are on, otherwise null
+  checkIn: () => {
+    try {
+      return JSON.parse(get(KEYS.checkIn));
+    } catch {
+      return null;
+    }
+  },
+  setCheckIn: (value) => set(KEYS.checkIn, value && JSON.stringify(value)),
+  checkInOffPending: () => get(KEYS.checkInOffPending) === '1',
+  setCheckInOffPending: (pending) => set(KEYS.checkInOffPending, pending ? '1' : null),
   homeCardDone: () => get(KEYS.homeCardDone) === '1',
   setHomeCardDone: () => set(KEYS.homeCardDone, '1'),
   continuedInBrowser: () => get(KEYS.continueInBrowser) === '1',
   setContinueInBrowser: () => set(KEYS.continueInBrowser, '1'),
 
-  // "Delete everything": every setting except the invite code.
+  // "Delete everything": every setting except the invite code, and a reminder to finish removing
+  // check ins from the server if it couldn't be reached.
   clearAllExceptCode: () => {
-    for (const [name, key] of Object.entries(KEYS)) if (name !== 'code') set(key, null);
+    for (const [name, key] of Object.entries(KEYS)) if (name !== 'code' && name !== 'checkInOffPending') set(key, null);
   },
 };
 

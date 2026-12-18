@@ -37,3 +37,14 @@ Check every item before each pilot release. The phase in which it became true is
 - [x] Help links go to official sources only (988 Lifeline, NIMH, Tele-MANAS) and send nothing about her.
 - [x] Two new settings on the phone: how notes are shown, and when the weekly line last appeared. Delete everything clears both.
 - [x] No unchecked reply is ever shown. If the safety check can't run, the Worker drops the reply, refunds the count and sends her words back to her phone, which keeps them with a Try again button (checked by `npm run test:worker`). Kept entries stay out of receipts and the share page until they have a reply.
+
+## Phase 5b additions
+
+- [x] Check ins store only a notification address, time and time zone. Never what she says. It also keeps a "not before" date and simple counts, with no reason and no words.
+- [x] Off by default, and tied to a hash of her invite code, never the code. Turning them off, or Delete everything, deletes the address, time, time zone and date. Only the counts stay.
+- [x] The push is empty. The words are written on her phone, from entries that never leave it.
+- [x] Her step is kept out of notifications unless she turns that on, with a note that the lock screen can be read by others.
+- [x] After a crisis screen, no check in for the rest of that day and all of the next. The server holds only the date, and clears it once it passes.
+- [x] Check ins never use Groq.
+
+All checked by `npm run test:checkins` and `npm run test:followups`.

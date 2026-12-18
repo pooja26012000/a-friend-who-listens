@@ -212,3 +212,41 @@ While testing v2, one reply ran away: two good sentences, then a leaked `<|endof
   - **Global cap raised from 45 to 60.** Each entry makes 3 chat requests, and the two models allow 200 a day together, so about 66 entries fit.
   - **Rule for Phase 5c:** the mood guess must be part of the same sort call, never a new call. A fourth request per entry would cut capacity from about 66 to 50.
 - **Checked:** `npm run test:worker` covers the model choice, ties, missing headers, the single fallback, the safety check's model and the cap of 60. One real entry confirmed the choice follows the headers.
+
+---
+
+### 2026-12-18: Phase 5b, optional check ins
+
+- **What I tried:** one optional, gentle notification a day at a time she picks, with a follow up on her tiny step, where the server never knows what it says.
+- **What happened:**
+  - **Empty pushes work.** Proved first in a throwaway Chrome with Google's push service: our own keys, no library, no content, words written on the device. Apple's documentation allows empty pushes too.
+  - **A brand new address can look expired (410) for a couple of seconds,** so addresses under an hour old are never deleted.
+  - **Apple cancels notifications for an app that gets a push and shows nothing,** so every reason to skip a day is decided on the server before sending.
+  - **Tested:** 20 server checks on real SQL, 9 phone checks, and 22 steps end to end in Chrome with real pushes. Nothing she said was sent, stored or logged, and no check in called Groq.
+- **Decided with Pooja:**
+  - **Sending:** our own code in the Worker, VAPID keys as Cloudflare secrets, a run every 15 minutes, D1 for addresses. The app's address is the contact the push services need.
+  - **"Today" in her time zone:** when an entry arrives, the Worker stores only a "not before" date. One day ahead after an entry, two after a crisis screen.
+  - **"Show my step in notifications" is off by default.** When off, a follow up says "A small follow up on yesterday, if you want it."
+  - **"Check on me tomorrow" lasts until the end of tomorrow.** Other steps count for 24 hours.
+  - **If she already wrote that day,** the follow up card shows in the app the next time she opens it, once.
+- **My choices:**
+  - One phone per code, so never more than one check in a day.
+  - A late run still sends within the hour, then gives up until the next day. Failed pushes are not retried.
+  - "Not yet" closes the card quietly and that step is never raised again.
+  - A closing "today", "tonight" or "tomorrow" is dropped when a step is read back later, here and in receipts.
+- **Time accuracy:** normally within 15 minutes. Cloudflare publishes no figure, and a phone can add its own delay.
+- **Metrics for the pilot** (counts only, per hashed code, kept after she turns check ins off):
+
+  | Metric | Meaning |
+  |---|---|
+  | `is_on` | Check ins are on now (1) or off (0) |
+  | `sent` | Check ins a push service accepted. Not proof that one was seen. |
+  | `tapped` | Check ins she tapped |
+
+  Read them with:
+  `npx wrangler d1 execute DB --remote --command "SELECT substr(code_hash,1,8) AS who, is_on, sent, tapped FROM check_in_counts"`
+- **Live schedule:** the first automatic run was 2 seconds after its planned time and used 1 ms of the 10 ms the free plan allows.
+- **Pooja's Day 1 test, 2026-12-18:**
+  - **iPhone passed.** The live counts show 1 check in sent through Apple's push service and 1 tapped, so Apple accepts empty pushes.
+  - **Android not confirmed yet.** Pooja reported that it works, but the server has no check in and no entry for the Android test code.
+- **Open:** Day 1 on Android, and Days 2 and 3 on both phones (step follow up, skipping a day she wrote, turning off).

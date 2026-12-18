@@ -4,15 +4,17 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "build": "vite build",
-    "dev": "vite build && wrangler dev",
-    "deploy": "vite build && wrangler deploy",
+    "build": "vite build && vite build -c vite.sw.config.js",
+    "dev": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy",
     "test:crisis": "node scripts/test-crisis.mjs",
     "test:replies": "node scripts/test-replies.mjs",
     "test:silence": "node scripts/test-silence.mjs",
     "test:sort": "node scripts/test-sort.mjs",
     "test:lookback": "node scripts/test-lookback.mjs",
-    "test:worker": "node scripts/test-worker.mjs"
+    "test:worker": "node scripts/test-worker.mjs",
+    "test:checkins": "node scripts/test-checkins.mjs",
+    "test:followups": "node scripts/test-followups.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

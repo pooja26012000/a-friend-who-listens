@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import InstallSteps from './InstallSteps.jsx';
 import { canPromptInstall, onInstallAvailable, promptInstall } from '../install.js';
 
 // Shown in a browser tab right after the disclosure and invite code, before her first entry.
@@ -22,12 +23,7 @@ export default function InstallScreen({ onContinueInBrowser }) {
       </p>
 
       <section className="card install__steps" aria-label="How to add to your Home Screen">
-        <h2 className="eyebrow">iPhone</h2>
-        <p className="intro__text">Tap the Share button, then Add to Home Screen. Then open me from your Home Screen.</p>
-        <h2 className="eyebrow install__second">Android</h2>
-        <p className="intro__text">
-          Tap the menu (three dots), then Install app or Add to Home screen. Then open me from your Home Screen.
-        </p>
+        <InstallSteps />
       </section>
 
       {installed && (

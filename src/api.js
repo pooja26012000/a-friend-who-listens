@@ -76,6 +76,23 @@ export async function checkCode(code) {
   });
 }
 
+// Check ins: only a notification address, a time, a time zone and a start date are ever sent.
+const asJson = (method, body) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+export const getPushKey = (code) => post('/api/check-ins', code, { method: 'GET' });
+export const putCheckIns = (code, settings) => post('/api/check-ins', code, asJson('PUT', settings));
+export const syncCheckIns = (code, settings) => post('/api/check-ins', code, asJson('POST', settings));
+export const deleteCheckIns = (code) => post('/api/check-ins', code, { method: 'DELETE' });
+
+// Count that a check in was tapped. No content.
+export function reportCheckInTapped(code) {
+  fetch('/api/event', {
+    method: 'POST',
+    keepalive: true,
+    headers: { 'Content-Type': 'application/json', ...(code ? { 'X-Invite-Code': code } : {}) },
+    body: JSON.stringify({ kind: 'check_in_tapped' }),
+  }).catch(() => {});
+}
+
 // Tell the Worker the crisis screen was shown. Never sends any content.
 export function reportCrisisShown(layer, code) {
   fetch('/api/event', {

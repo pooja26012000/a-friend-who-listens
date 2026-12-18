@@ -28,9 +28,13 @@ function ordinal(n) {
   return `${n}${s}`;
 }
 
-// "Reply to one recruiter" -> "reply to one recruiter" (keeps "I" and names like "Papa")
-function asClause(step) {
-  const s = step.trim().replace(/[.!]+$/, '');
+// "Reply to one recruiter" -> "reply to one recruiter" (keeps "I" and names like "Papa").
+// Drops a closing "today", "tonight" or "tomorrow": read back a day later it would be wrong.
+export function asClause(step) {
+  const s = step
+    .trim()
+    .replace(/[.!]+$/, '')
+    .replace(/\s+(today|tonight|tomorrow)( (morning|afternoon|evening|night))?$/i, '');
   if (/^I\b/.test(s) || /^[A-Z]{2}/.test(s)) return s;
   return s.charAt(0).toLowerCase() + s.slice(1);
 }

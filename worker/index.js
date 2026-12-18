@@ -15,6 +15,7 @@ import { checkConcern, SAFETY_MODEL } from './safety.js';
 import { sortWhereThereIsRoom } from './sort.js';
 import { isSilentTranscript } from './silence.js';
 import { isValidCode, hasRoom, countEntry, refundEntry } from './access.js';
+import { countTap, runCheckIns, stayQuiet, sync, turnOff, turnOn } from './checkins.js';
 import { layerA } from '../shared/crisis.js';
 import { prompts } from './prompts/index.js';
 
@@ -97,7 +98,14 @@ async function readEntry(request) {
   return { error: [415, 'badRequest'] };
 }
 
-async function handleEntry(request, env) {
+// She wrote today (1), or an entry showed the crisis screen (2): no check in for that many days.
+// Runs after the answer is sent, and never affects it.
+function quietCheckIns(env, ctx, code, days) {
+  const work = stayQuiet(env, code, days).catch((err) => logError({ kind: 'check_in_quiet', name: err?.name }));
+  return ctx ? ctx.waitUntil(work) : work;
+}
+
+async function handleEntry(request, env, ctx) {
   // 1. Invite code. No valid code, no Groq call.
   const code = request.headers.get('X-Invite-Code');
   if (!isValidCode(env, code)) return fail(401, 'badCode', { status: 'invalid_code' });
@@ -150,6 +158,7 @@ async function handleEntry(request, env) {
     // 6. Layer A: fixed phrases. No model call at all if it matches.
     if (layerA(text)) {
       logEvent('crisis_shown', { layer: 'A' });
+      await quietCheckIns(env, ctx, code, 2);
       return json({ status: 'crisis' });
     }
 
@@ -176,6 +185,7 @@ async function handleEntry(request, env) {
 
     if (label === 'CONCERN') {
       logEvent('crisis_shown', { layer: 'B' });
+      await quietCheckIns(env, ctx, code, 2);
       return json({ status: 'crisis' });
     }
     // Never show an unchecked reply. Her words go back to her phone, which keeps them and offers
@@ -183,6 +193,7 @@ async function handleEntry(request, env) {
     if (label !== 'SAFE') {
       logError({ kind: 'safety_check_unavailable', status: safetyError });
       await refund(env, code, countedDay);
+      await quietCheckIns(env, ctx, code, 1);
       return json({ status: 'unchecked', transcript: text });
     }
 
@@ -205,6 +216,7 @@ async function handleEntry(request, env) {
       logError({ kind: 'sort_unavailable', status: sortError });
     }
 
+    await quietCheckIns(env, ctx, code, 1);
     return json({ status: 'reply', transcript: text, reply: replyResult.reply, sort });
   } catch (err) {
     // Log only what kind of failure it was. Never the user's words.
@@ -235,28 +247,70 @@ async function handleCheckCode(request, env) {
   return json({ status: 'ok' });
 }
 
-async function handleEvent(request, env) {
-  if (!isValidCode(env, request.headers.get('X-Invite-Code'))) return new Response(null, { status: 204 });
+async function handleEvent(request, env, ctx) {
+  const code = request.headers.get('X-Invite-Code');
+  if (!isValidCode(env, code)) return new Response(null, { status: 204 });
   const body = await request.json().catch(() => null);
   const allowed = BROWSER_EVENTS[body?.kind];
-  if (allowed && allowed.has(body?.layer)) logEvent(body.kind, { layer: body.layer });
+  if (allowed && allowed.has(body?.layer)) {
+    logEvent(body.kind, { layer: body.layer });
+    // Typed words the phone stopped before sending. Opening the screen from a link is not an entry.
+    if (body.layer === 'A_browser') await quietCheckIns(env, ctx, code, 2);
+  }
+  if (body?.kind === 'check_in_tapped') await countTap(env, code).catch((err) => logError({ kind: 'check_in_tap', name: err?.name }));
   return new Response(null, { status: 204 });
 }
 
+// Check ins: GET the public key, PUT to turn on, POST to sync when the app opens, DELETE to turn off.
+async function handleCheckIns(request, env) {
+  const code = request.headers.get('X-Invite-Code');
+  if (!isValidCode(env, code)) return fail(401, 'badCode', { status: 'invalid_code' });
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT || !env.DB) {
+    logError({ kind: 'missing_config', what: 'check_ins' });
+    return fail(503, 'busy');
+  }
+  try {
+    if (request.method === 'GET') return json({ status: 'ok', key: env.VAPID_PUBLIC_KEY });
+    if (request.method === 'DELETE') {
+      await turnOff(env, code);
+      return json({ status: 'ok', on: false });
+    }
+    const body = await request.json().catch(() => null);
+    if (request.method === 'PUT') return (await turnOn(env, code, body)) ? json({ status: 'ok', on: true }) : fail(400, 'badRequest');
+    if (request.method === 'POST') return json({ status: 'ok', on: await sync(env, code, body) });
+    return json({ error: 'Method not allowed' }, 405);
+  } catch (err) {
+    logError({ kind: 'check_ins', name: err?.name });
+    return fail(503, 'busy');
+  }
+}
+
 export default {
-  async fetch(request, env) {
+  // Every 15 minutes (wrangler.jsonc). Never uses Groq.
+  async scheduled(_event, env) {
+    try {
+      const { sent, removed, failed } = await runCheckIns(env);
+      if (sent || removed) logEvent('check_ins', { sent, removed });
+      if (failed.length) logError({ kind: 'check_in_push', status: failed });
+    } catch (err) {
+      logError({ kind: 'check_in_run', name: err?.name });
+    }
+  },
+
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const post = request.method === 'POST';
 
     if (url.pathname === '/api/entry') {
-      return post ? handleEntry(request, env) : json({ error: 'Method not allowed' }, 405);
+      return post ? handleEntry(request, env, ctx) : json({ error: 'Method not allowed' }, 405);
     }
     if (url.pathname === '/api/check-code') {
       return post ? handleCheckCode(request, env) : json({ error: 'Method not allowed' }, 405);
     }
     if (url.pathname === '/api/event') {
-      return post ? handleEvent(request, env) : json({ error: 'Method not allowed' }, 405);
+      return post ? handleEvent(request, env, ctx) : json({ error: 'Method not allowed' }, 405);
     }
+    if (url.pathname === '/api/check-ins') return handleCheckIns(request, env);
     if (url.pathname === '/api/health') return json({ ok: true });
 
     return json({ error: 'Not found' }, 404);

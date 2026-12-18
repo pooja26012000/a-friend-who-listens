@@ -31,12 +31,13 @@ function today() {
   return new Date().toISOString().slice(0, 10); // UTC date
 }
 
-async function codeBucket(code) {
+export async function codeHash(code) {
   const bytes = new TextEncoder().encode(normaliseCode(code));
   const hash = await crypto.subtle.digest('SHA-256', bytes);
-  const hex = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  return `code:${hex}`;
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+const codeBucket = async (code) => `code:${await codeHash(code)}`;
 
 // Before any Groq call: is there room today? Read only.
 export async function hasRoom(env, code) {

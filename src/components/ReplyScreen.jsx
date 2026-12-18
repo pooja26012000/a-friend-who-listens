@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { spokenLength } from '../format.js';
 import { BackIcon } from './Icons.jsx';
 import CrisisLink from './CrisisLink.jsx';
+import CheckTomorrow from './CheckTomorrow.jsx';
 import HomeScreenCard from './HomeScreenCard.jsx';
 
 const LONG_NOTE_CHARS = 320;
@@ -18,6 +19,7 @@ export default function ReplyScreen({
   stepsOn,
   fullNotes,
   showNudge,
+  checkIn,
   doneMessage,
   showHomeCard,
   onHomeCardClose,
@@ -123,6 +125,8 @@ export default function ReplyScreen({
           )}
         </section>
       )}
+
+      {showStep && !entry.stepStatus && entry.id !== null && <CheckTomorrow asked={Boolean(entry.followUpOn)} {...checkIn} />}
 
       <section className="card" aria-labelledby="lighter-title">
         <h2 id="lighter-title" className="lighter__title">Do you feel a little lighter?</h2>
