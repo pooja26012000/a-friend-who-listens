@@ -182,4 +182,5 @@ While testing v2, one reply ran away: two good sentences, then a leaked `<|endof
 - **Noticed:** shortest-first can pick flat quotes, such as "Interview got moved to Friday."
 - **Phone tests:** Pooja's Android test passed (notes setting, share page, copy, hide, PDF, links), using a temporary page of fake entries that has since been removed. The notes setting, Copy summary and Save as PDF also passed on iPhone.
 - **Settings wording:** "Show my notes as" looked broken because it only affects the next note, so a line under it now says so.
-- **Open:** the sort on Pooja's own cases.
+- **Pooja's own cases:** 3 of 3 private entries sorted, and she found nothing added and no wrong themes. Phase 5a is complete.
+- **Still to decide before the pilot:** the per-person cap. It is 30 a day, out of 45 shared by everyone.
