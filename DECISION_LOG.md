@@ -205,4 +205,10 @@ While testing v2, one reply ran away: two good sentences, then a leaked `<|endof
   - **Sharing the sort tested:** the 26 standard cases also pass on `gpt-oss-120b` (26/26, no theme off the list, about 1,124 tokens each). Sending every other sort there would use 1.5 requests per entry on each model, so about 66 entries a day instead of 50.
 - **What I changed or dropped:** per-code cap lowered from 30 to 5 a day, deployed. The global cap stays at 45. The sort has not moved.
 - **Why:** with 45 shared entries, one person could have used 30 of them.
-- **Open, waiting for Pooja:** share the sort between the two models and raise the global cap to 60.
+- **Decided with Pooja, same day:**
+  - **The sort is shared.** Each one goes to whichever of `gpt-oss-120b` and `gpt-oss-20b` has more requests left that day, read from Groq's rate limit headers on that entry's own reply and safety check. Nothing is stored. Ties go to 120b, to keep room for the safety check. If the chosen model answers 429, the other is tried once.
+  - **The safety check stays only on `gpt-oss-20b`,** with no fallback. If it can't run, the entry is kept and no reply is shown.
+  - **The sort now runs after the safety check,** so none is spent when an entry is flagged or can't be checked. The cost is about 0.7 s: one real entry took 1.3 s in total.
+  - **Global cap raised from 45 to 60.** Each entry makes 3 chat requests, and the two models allow 200 a day together, so about 66 entries fit.
+  - **Rule for Phase 5c:** the mood guess must be part of the same sort call, never a new call. A fourth request per entry would cut capacity from about 66 to 50.
+- **Checked:** `npm run test:worker` covers the model choice, ties, missing headers, the single fallback, the safety check's model and the cap of 60. One real entry confirmed the choice follows the headers.

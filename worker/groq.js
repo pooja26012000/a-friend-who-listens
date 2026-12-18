@@ -29,7 +29,8 @@ export async function transcribe(apiKey, audioFile, fileName) {
   return (data.text || '').trim();
 }
 
-// Returns { content, usage }. `signal` lets the caller set a timeout.
+// Returns { content, usage, left }. `left` is how many requests this model has left today, from
+// Groq's headers (0 if it doesn't say). `signal` lets the caller set a timeout.
 export async function chat(apiKey, { model, messages, maxTokens, extra = {}, signal, where = 'chat' }) {
   const res = await fetch(`${BASE_URL}/chat/completions`, {
     method: 'POST',
@@ -50,5 +51,6 @@ export async function chat(apiKey, { model, messages, maxTokens, extra = {}, sig
   return {
     content: (data.choices?.[0]?.message?.content || '').trim(),
     usage: data.usage || null,
+    left: Number(res.headers.get('x-ratelimit-remaining-requests')) || 0,
   };
 }

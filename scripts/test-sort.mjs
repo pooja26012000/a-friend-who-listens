@@ -1,15 +1,15 @@
 // Runs every reply test case through the sort and writes tests/private/sort_results.md so Pooja can
 // check that nothing was invented and every theme is on the list. One Groq request per case.
-// Usage: npm run test:sort                                (the Worker's sort model)
+// Usage: npm run test:sort                                (the reply model; the Worker uses both)
 //        npm run test:sort -- --mine                      (only my_cases.txt, to my_sort_results.md)
-//        npm run test:sort -- --model qwen/qwen3.8-27b --out sort_results_qwen.md
+//        npm run test:sort -- --model openai/gpt-oss-20b --out sort_results_20b.md
 // These requests come out of the same free daily allowance as the live app.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { sortEntry, SORT_MODEL } from '../worker/sort.js';
+import { sortEntry, SORT_MODELS } from '../worker/sort.js';
 import { loadDevVars, loadMyCases, readPrompt, sleep } from './env.mjs';
 
 const arg = (name, fallback) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : fallback);
-const model = arg('--model', SORT_MODEL);
+const model = arg('--model', SORT_MODELS[0]);
 const onlyMine = process.argv.includes('--mine');
 const outFile = arg('--out', onlyMine ? 'my_sort_results.md' : 'sort_results.md');
 

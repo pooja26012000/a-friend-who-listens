@@ -6,10 +6,14 @@
 // the tiny step must be one of the maybe_do items, and themes come only from shared/themes.js.
 
 import { chat } from './groq.js';
+import { REPLY_MODEL } from './reply.js';
+import { SAFETY_MODEL } from './safety.js';
 import { THEMES, isTheme } from '../shared/themes.js';
 
-// Shares the free daily token budget with the safety check (both on 20b). See DECISION_LOG.md.
-export const SORT_MODEL = 'openai/gpt-oss-20b';
+// The sort has no model of its own: each one goes to whichever of these has more requests left today
+// (free plan: 100 a day each). Every extra call per entry lowers how many entries a day fit, so
+// anything new about an entry, such as the Phase 5c mood guess, belongs in this one call.
+export const SORT_MODELS = [REPLY_MODEL, SAFETY_MODEL];
 export const SORT_TIMEOUT_MS = 8000;
 
 // Groq's strict structured output: always valid JSON, and themes only from our list.
@@ -105,7 +109,7 @@ export function cleanSort(raw, entryText) {
   return { key_points, themes, on_mind, maybe_do, tiny_step };
 }
 
-export async function sortEntry(apiKey, text, systemPrompt, { model = SORT_MODEL, timeoutMs = SORT_TIMEOUT_MS, onUsage, onRaw, onError } = {}) {
+export async function sortEntry(apiKey, text, systemPrompt, { model = SORT_MODELS[0], timeoutMs = SORT_TIMEOUT_MS, onUsage, onRaw, onError } = {}) {
   try {
     const { content, usage } = await chat(apiKey, {
       model,
@@ -125,4 +129,17 @@ export async function sortEntry(apiKey, text, systemPrompt, { model = SORT_MODEL
     onError?.(err?.status ?? err?.name); // a status code or error name, never content
     return null;
   }
+}
+
+// `left` is { [model]: requests left today }, read from this entry's reply and safety check.
+// Ties go to the reply model, to keep room for the safety check. If the chosen model turns out to be
+// used up (429), try the other one once. Never more than that.
+export async function sortWhereThereIsRoom(apiKey, text, systemPrompt, left, { onError } = {}) {
+  const [first, second] = [...SORT_MODELS].sort((a, b) => (left[b] || 0) - (left[a] || 0));
+  let error = null;
+  const run = (model) => sortEntry(apiKey, text, systemPrompt, { model, onError: (e) => (error = e) });
+  let sorted = await run(first);
+  if (!sorted && error === 429) sorted = await run(second);
+  if (!sorted) onError?.(error ?? 'unreadable_answer');
+  return sorted;
 }

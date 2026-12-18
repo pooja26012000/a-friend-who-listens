@@ -6,12 +6,13 @@
 //
 // Order for every entry:
 //   1. invite code  2. daily caps  3. transcribe (voice)  4. silence check (not counted)
-//   5. count it  6. Layer A phrase check  7. Layer B model check and the sort, alongside the reply
+//   5. count it  6. Layer A phrase check  7. Layer B model check alongside the reply
+//   8. the sort, only if the reply will be shown
 
 import { transcribe, GroqError } from './groq.js';
-import { generateReply } from './reply.js';
-import { checkConcern } from './safety.js';
-import { sortEntry } from './sort.js';
+import { generateReply, REPLY_MODEL } from './reply.js';
+import { checkConcern, SAFETY_MODEL } from './safety.js';
+import { sortWhereThereIsRoom } from './sort.js';
 import { isSilentTranscript } from './silence.js';
 import { isValidCode, hasRoom, countEntry, refundEntry } from './access.js';
 import { layerA } from '../shared/crisis.js';
@@ -152,21 +153,25 @@ async function handleEntry(request, env) {
       return json({ status: 'crisis' });
     }
 
-    // 7. Layer B and the sort alongside the reply. CONCERN discards everything.
+    // 7. Layer B alongside the reply. CONCERN discards everything.
     let safetyError = 'unclear_answer';
-    const [replyResult, label, sorted] = await Promise.all([
+    const left = {}; // requests left today per model, for choosing where the sort runs
+    const [replyResult, label] = await Promise.all([
       generateReply(env.GROQ_API_KEY, text, prompts.listening, {
         // Content-free counts of the reply guard, for the user zero week.
         onCheck: ({ reason, trimmed }) => {
           if (reason) logEvent('reply_rejected', { reason });
           else if (trimmed) logEvent('reply_trimmed');
         },
+        onLeft: (n) => (left[REPLY_MODEL] = n),
       }).then(
         (reply) => ({ reply }),
         (error) => ({ error })
       ),
-      checkConcern(env.GROQ_API_KEY, text, prompts.crisisCheck, { onError: (e) => (safetyError = e) }),
-      sortEntry(env.GROQ_API_KEY, text, prompts.sort),
+      checkConcern(env.GROQ_API_KEY, text, prompts.crisisCheck, {
+        onError: (e) => (safetyError = e),
+        onLeft: (n) => (left[SAFETY_MODEL] = n),
+      }),
     ]);
 
     if (label === 'CONCERN') {
@@ -188,14 +193,16 @@ async function handleEntry(request, env) {
       return fail(502, 'busy');
     }
 
-    // The sort never blocks the reply. If it failed, the lists and step are simply hidden.
+    // 8. The sort never blocks the reply. If it failed, the lists and step are simply hidden.
     // No tiny step when steps are off.
+    let sortError = null;
+    const sorted = await sortWhereThereIsRoom(env.GROQ_API_KEY, text, prompts.sort, left, { onError: (e) => (sortError = e) });
     let sort = null;
     if (sorted) {
       sort = { ...sorted };
       if (!entry.steps) sort.tiny_step = null;
     } else {
-      logError({ kind: 'sort_unavailable' });
+      logError({ kind: 'sort_unavailable', status: sortError });
     }
 
     return json({ status: 'reply', transcript: text, reply: replyResult.reply, sort });

@@ -4,7 +4,7 @@
 // used without a working cap.
 
 const DEFAULT_CAP_PER_CODE = 5; // so one person can't use up the day for everyone
-const DEFAULT_CAP_GLOBAL = 45; // 2 requests per entry on a model with 100 free requests a day
+const DEFAULT_CAP_GLOBAL = 60; // 3 chat requests per entry, 200 free a day across two models: about 66
 
 export function normaliseCode(code) {
   return String(code || '').toUpperCase().replace(/\s+/g, '');

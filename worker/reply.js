@@ -36,8 +36,8 @@ export function cleanReply(raw) {
 }
 
 // onCheck({ reason, trimmed }) lets the Worker log guard results without any content.
-export async function generateReply(apiKey, text, systemPrompt, { onUsage, onCheck } = {}) {
-  const { content, usage } = await chat(apiKey, {
+export async function generateReply(apiKey, text, systemPrompt, { onUsage, onCheck, onLeft } = {}) {
+  const { content, usage, left } = await chat(apiKey, {
     model: REPLY_MODEL,
     where: 'reply',
     messages: [
@@ -50,6 +50,7 @@ export async function generateReply(apiKey, text, systemPrompt, { onUsage, onChe
     extra: { temperature: 0.7, reasoning_effort: 'low', stop: ['<|endoftext|>', '\nUser', '\n\nUser'] },
   });
   onUsage?.(usage);
+  onLeft?.(left);
   const checked = checkReply(content);
   onCheck?.({ reason: checked.reason, trimmed: checked.trimmed });
   return checked.text;
