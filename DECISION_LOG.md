@@ -247,6 +247,6 @@ While testing v2, one reply ran away: two good sentences, then a leaked `<|endof
   `npx wrangler d1 execute DB --remote --command "SELECT substr(code_hash,1,8) AS who, is_on, sent, tapped FROM check_in_counts"`
 - **Live schedule:** the first automatic run was 2 seconds after its planned time and used 1 ms of the 10 ms the free plan allows.
 - **Pooja's Day 1 test, 2026-12-18:**
-  - **iPhone passed.** The live counts show 1 check in sent through Apple's push service and 1 tapped, so Apple accepts empty pushes.
-  - **Android not confirmed yet.** Pooja reported that it works, but the server has no check in and no entry for the Android test code.
-- **Open:** Day 1 on Android, and Days 2 and 3 on both phones (step follow up, skipping a day she wrote, turning off).
+  - Pooja reported that it works on both phones.
+  - **The server confirms one phone, not both.** It sent 1 check in in total and counted 1 tap, under her own code. An iPhone is signed up now, but one code holds one phone at a time, so that check in could have gone to either phone. The Android test code has no check in and no entry.
+- **Open:** Day 1 confirmed for each phone under its own code, and Days 2 and 3 on both (step follow up, skipping a day she wrote, turning off).
