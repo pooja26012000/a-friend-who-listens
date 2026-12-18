@@ -14,6 +14,7 @@ If a woman can talk or type for a minute and get a listening reply, at least 5 o
 - The server never logs what she says or types. Only errors are logged, without her words.
 - The app says it is an AI on the first screen and never claims to be a therapist.
 - If she says something that suggests she may be in danger, the app shows fixed crisis-line information instead of an AI reply.
+- If the safety check can't run, no reply is shown. Her entry is kept on her phone with a Try again button.
 - API keys live only in Cloudflare secrets and a local `.dev.vars` file that is never committed.
 
 See [PRIVACY_CHECKLIST.md](PRIVACY_CHECKLIST.md).
@@ -77,12 +78,22 @@ Runs every phrase in `tests/crisis_phrases.txt` through both crisis layers. Any 
 ```bash
 npm run test:replies -- --label v1
 ```
-Runs the 20 cases in `tests/reply_cases.json` (and your own in `tests/private/my_cases.json`, if present) through the real reply prompt and writes `tests/private/reply_results.md` for review. `tests/private/` is never committed. It refuses to overwrite an existing label unless you add `--force`.
+Runs the 20 cases in `tests/reply_cases.json` (and your own in `tests/private/my_cases.txt`, if present) through the real reply prompt and writes `tests/private/reply_results.md` for review. `tests/private/` is never committed. It refuses to overwrite an existing label unless you add `--force`.
 
 ```bash
 npm run test:sort
 ```
-Runs the reply cases plus `tests/sort_extra_cases.json` through the feelings and tasks sort, measures tokens for all three calls, and writes `tests/private/sort_results.md` with the supported entries per day.
+Runs the reply cases, `tests/sort_extra_cases.json` and your own `tests/private/my_cases.txt` (if present) through the sort and writes `tests/private/sort_results.md`. It makes one Groq request per case, from the same free daily allowance as the live app (100 requests a day per model on 2026-12-17), so don't run it just before you need the app. Add `-- --mine` to run only your own cases and write `my_sort_results.md`.
+
+```bash
+npm run test:worker
+```
+Runs the real Worker against a fake Groq: no unchecked reply is ever sent, refunds, the global cap, and no words in logs. No network calls.
+
+```bash
+npm run test:lookback
+```
+Checks every number on the share page against `tests/lookback_entries.json`. No network calls.
 
 ```bash
 npm run test:silence
@@ -95,9 +106,9 @@ The deployed URL is private to the product owner until the Phase 2 safety work i
 
 ```
 design/            Approved static design screens (reference only)
-src/               React app (src/db.js: entries on her phone; src/receipts.js: receipts from saved history)
+src/               React app (src/db.js: entries on her phone; src/receipts.js: receipts from saved history; src/lookback.js: the share page)
 public/            Web app manifest and icons for the Home Screen
-shared/crisis.js   Layer A crisis phrase check, used by the app and the Worker
+shared/            crisis.js: Layer A crisis phrase check. themes.js: the fixed theme list. Used by the app and the Worker
 worker/            Cloudflare Worker (API)
 worker/prompts/    Editable prompts: listening.txt, crisis_check.txt, sort.txt
 migrations/        D1 table for daily counts

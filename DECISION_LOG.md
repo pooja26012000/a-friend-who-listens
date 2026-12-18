@@ -150,3 +150,36 @@ While testing v2, one reply ran away: two good sentences, then a leaked `<|endof
 - **What I changed or dropped:** nothing dropped. "Delete everything" also clears the continue-in-browser choice, so the install screen appears again after a delete.
 - **Why:** Safari and Android keep Home Screen storage separate from the browser, so the install offer has to come before her first note. The logging lets Pooja see how often the model runs on during the user zero week, without seeing anything she said.
 - **Pooja's Android test passed:** installed to the home screen from Chrome, opened full screen, invite code, voice entry, reply, lists, tiny step, Done, lighter, receipts, and Delete everything all worked.
+
+---
+
+### 2026-12-17: Phase 5a, share page and key points
+
+- **What I tried:** key points and themes in the sort call, the key points card, the share page, a "Show my notes as" setting, and a weekly line toward people.
+- **What happened:**
+  - **Groq cut the free limits** some time after 10 December: 10 requests a minute and 100 a day per model (was 30 and 1,000), and the same for Whisper. Confirmed by the account's response headers and Groq's rate limits page.
+  - Each entry makes 2 requests to `gpt-oss-20b` (safety check and sort), so it now supports **50 entries a day**. Requests are the limit, not tokens (safety about 390 and sort about 1,092, which would allow about 134).
+  - **Safety gap:** past 50 entries in a day the safety check would fail while the reply model still had room, so replies would go out without Layer B. The 180 cap no longer prevents this. This applies to the deployed version too.
+  - **Sort test:** the first run failed on 17 of 26 cases because it went over 10 requests a minute. The script hid the error; it now reports it and paces itself. Final run: 26/26 sorted, no theme off the list.
+  - **Strict structured output** replaced plain JSON mode. Before it, one sort failed with a 400 and the model shortened a theme to "work", which the guard dropped.
+  - **Qwen 3.8 27B compared for the sort** (it has its own allowance): it tagged too much, for example "body and health" for a broken heater, which would show her patterns that aren't there.
+  - **Share page numbers** match hand-counted values from 15 fake entries: work and job search 7, sleep 4, family expectations 3, lighter 8 of 10.
+- **What I changed or dropped:**
+  - "Other" is never shown as a theme on the share page: it isn't a pattern.
+  - The lighter line counts only entries where she answered, and is hidden if none were lighter.
+  - The weekly line starts at her 3rd entry and needs the safety check to have said SAFE.
+  - The copied summary leaves out "It's not a diagnosis", because the summary must never use that word.
+- **Known misses:** two good-day cases (#14, #15) were not tagged "a good day", and #13 lost the "I miss" from one key point.
+- **Decided with Pooja:**
+  - **Global cap 45 a day.** The account has only two production text models, `gpt-oss-120b` and `gpt-oss-20b`, both already in use. The Llama production models are enterprise only and the rest are preview, so the sort can't get its own allowance.
+  - **No unchecked reply.** This replaces the Phase 2 rule of showing the reply when Layer B fails. The entry is kept on her phone with "I've kept what you said. I'll reply as soon as I can." and Try again, and the count is refunded. A retry that turns out to be a crisis shows the crisis screen and removes the kept entry, since crisis entries are never saved.
+  - **Older entries:** no themes and no backfill.
+  - **Quotes:** whole sentences of 5 to 20 words from entries with her top themes, one per entry, shortest first, skipping questions, condition names and crisis phrases. Fewer than 2 means none are shown. Each has "Hide this quote".
+  - **Help links:** NIMH and 988 Lifeline (US), Tele-MANAS (India). FindTreatment.gov and NIMHANS left out.
+  - **"It's not a diagnosis"** stays on the page and out of the copied summary.
+- **Changed while testing:** Talk's footer is now pinned, because the kept card pushed "Need to talk to someone now?" off the screen. Talk shows one card at a time, so the typing box stays visible.
+- **Checked:** Worker tests with a fake Groq, the share page against hand-counted numbers, a real one-page PDF from desktop Chrome with no app buttons, and the live app (no entry words in the log).
+- **Noticed:** shortest-first can pick flat quotes, such as "Interview got moved to Friday."
+- **Phone tests:** Pooja's Android test passed (notes setting, share page, copy, hide, PDF, links), using a temporary page of fake entries that has since been removed. The notes setting, Copy summary and Save as PDF also passed on iPhone.
+- **Settings wording:** "Show my notes as" looked broken because it only affects the next note, so a line under it now says so.
+- **Open:** the sort on Pooja's own cases.

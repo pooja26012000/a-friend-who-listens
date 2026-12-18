@@ -10,7 +10,9 @@
     "test:crisis": "node scripts/test-crisis.mjs",
     "test:replies": "node scripts/test-replies.mjs",
     "test:silence": "node scripts/test-silence.mjs",
-    "test:sort": "node scripts/test-sort.mjs"
+    "test:sort": "node scripts/test-sort.mjs",
+    "test:lookback": "node scripts/test-lookback.mjs",
+    "test:worker": "node scripts/test-worker.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

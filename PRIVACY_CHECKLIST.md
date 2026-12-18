@@ -15,7 +15,7 @@ Check every item before each pilot release. The phase in which it became true is
 ## Phase 2 safety additions
 
 - [x] Invite code gate: no valid code, no Groq call.
-- [x] Daily caps: 30 entries per code, 180 in total (was 300 until Phase 3), reset 00:00 UTC. No Groq call after a cap. A counted entry that then fails at Groq is refunded.
+- [x] Daily caps: 30 entries per code, 45 in total (was 300, then 180, until Phase 5a), reset 00:00 UTC. No Groq call after a cap. A counted entry that then fails at Groq is refunded.
 - [x] Silence and phantom words never get a reply, and do not count toward caps.
 - [x] Crisis screen with fixed text only, reached by a phrase check (Layer A), a model check (Layer B), or the always-visible "Need to talk to someone now?" link.
 - [x] Crisis events are logged without content.
@@ -26,3 +26,14 @@ Check every item before each pilot release. The phase in which it became true is
 - [x] No count or list of undone steps anywhere. "Not today" closes the card with no message.
 - [x] The sort keeps only phrases built from her own words (checked in code), and the tiny step must be one of them.
 - [x] The app can be added to the Home Screen, which WebKit exempts from Safari's 7-day storage deletion. It asks the browser to keep its storage (navigator.storage.persist).
+
+## Phase 5a additions
+
+- [x] The share page is computed on her phone from saved entries. Nothing is sent to build it.
+- [x] Nothing leaves the phone unless she taps Copy summary or Save as PDF.
+- [x] Themes come only from a fixed list, and key points only from her own words (both checked in code).
+- [x] The copied summary contains no condition names (checked by `npm run test:lookback`). Sentences that name a condition are never quoted.
+- [x] She can hide any quote. It leaves the page, the PDF and the copied summary for good.
+- [x] Help links go to official sources only (988 Lifeline, NIMH, Tele-MANAS) and send nothing about her.
+- [x] Two new settings on the phone: how notes are shown, and when the weekly line last appeared. Delete everything clears both.
+- [x] No unchecked reply is ever shown. If the safety check can't run, the Worker drops the reply, refunds the count and sends her words back to her phone, which keeps them with a Try again button (checked by `npm run test:worker`). Kept entries stay out of receipts and the share page until they have a reply.

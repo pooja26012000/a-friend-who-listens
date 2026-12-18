@@ -180,7 +180,17 @@ button { cursor: pointer; }
   font-family: var(--font-body); font-size: 14px; font-weight: 600;
 }
 
-.talk__footer { margin-top: 12px; display: flex; flex-direction: column; align-items: center; }
+/* A receipt or kept card needs room: tighten the space around the talk button, not the button. */
+.has-card .talk__title { margin-top: 16px; }
+.has-card .talk__stage { padding: 12px 0; gap: 10px; }
+.has-card .halo { width: 184px; height: 184px; border-radius: 92px; }
+
+/* Pinned, so the way out stays on screen even when cards make Talk taller than the phone. */
+.talk__footer {
+  position: sticky; bottom: 0; background: var(--bg);
+  margin: 12px -24px calc(-28px - env(safe-area-inset-bottom)); padding: 0 24px calc(16px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; align-items: center;
+}
 .talk__footer .footer-note { margin-top: 4px; }
 
 /* Always-visible way out */
@@ -444,6 +454,73 @@ button { cursor: pointer; }
   text-decoration: none;
 }
 .call-button--outline { background: var(--card); color: var(--accent); border: 1px solid var(--accent); }
+
+/* ---------- Key points and the weekly line on the Reply screen ---------- */
+
+.said__points { margin: 10px 0 0; padding-left: 18px; font-size: 15px; line-height: 1.55; color: var(--text-body); overflow-wrap: anywhere; }
+.nudge { margin: 0; padding: 0 4px; font-size: 15px; line-height: 1.5; color: var(--text-2); }
+
+/* ---------- Share page (design/Share.html) ---------- */
+
+.lookback-link {
+  align-self: center; min-height: var(--tap); padding: 0 12px; margin-top: 4px;
+  border: none; background: none; color: var(--accent);
+  font-family: var(--font-body); font-size: 14px; font-weight: 600;
+}
+
+.share { gap: 16px; padding: calc(56px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom)); }
+.share__title { margin: 4px 0 0; font-family: var(--font-heading); font-weight: 800; font-size: 30px; line-height: 1.2; letter-spacing: -0.4px; }
+.share__intro { margin: 0; font-size: 15px; line-height: 1.55; color: var(--text-2); }
+.share__themes { margin: 12px 0 0; padding: 0; list-style: none; font-size: 15px; }
+.share__themes li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.share__themes li + li { margin-top: 12px; padding-top: 12px; border-top: 1px solid #eee9e1; }
+.share__count { font-family: var(--font-heading); font-weight: 700; white-space: nowrap; }
+.share__line { margin: 12px 0 0; font-size: 15px; line-height: 1.55; color: var(--text-body); }
+
+.share__quotes { margin: 2px 0 0; padding: 0; list-style: none; }
+.share__quotes p { margin: 10px 0 0; font-size: 15px; line-height: 1.55; font-style: italic; color: var(--text-body); overflow-wrap: anywhere; }
+.share__hide, .share__find {
+  min-height: var(--tap); padding: 0; border: none; background: none; text-align: left;
+  font-family: var(--font-body); font-weight: 600;
+}
+.share__hide { font-size: 13px; color: var(--text-2); }
+.share__find { font-size: 14px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.help__place { margin-top: 8px; }
+.help__place a { display: inline-flex; align-items: center; min-height: var(--tap); font-size: 16px; font-weight: 600; color: var(--accent); }
+.help__place p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-body); }
+
+.kept:focus { outline: none; }
+.share__gentle p.kept__message { margin-top: 8px; font-family: var(--font-body); font-size: 14px; font-weight: 400; color: var(--text-body); }
+.kept .step-button { width: 100%; margin-top: 14px; }
+.kept-note { justify-content: space-between; }
+.kept-note .chip-button { flex-shrink: 0; }
+
+.share__gentle { background: var(--accent-soft); border-radius: var(--r-card); padding: 18px; }
+.share__gentle p { margin: 0; font-family: var(--font-heading); font-size: 16px; font-weight: 700; line-height: 1.4; }
+.share__actions { display: flex; gap: 10px; }
+.share__pdf { border: 1px solid var(--input-border); background: var(--card); color: var(--text); }
+.share__status { margin: 0; font-size: 14px; color: var(--text-2); text-align: center; }
+.share__status:empty { display: none; }
+.share__footer { margin: 0; }
+
+.settings__notes { margin: 0; min-width: 0; }
+.settings__notes legend { float: left; width: 100%; padding: 0; }
+.settings__choices { clear: both; padding-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.choice {
+  min-height: var(--tap); display: flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid var(--input-border); border-radius: 12px; font-size: 14px; cursor: pointer;
+}
+.choice.is-on { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.choice input { accent-color: var(--accent); margin: 0; }
+
+/* Save as PDF: only the page itself, no app buttons. */
+@media print {
+  @page { margin: 18mm; }
+  html, body { background: #ffffff; }
+  .no-print { display: none !important; }
+  .screen { max-width: none; min-height: 0; padding: 0; }
+  .card, .share__gentle { break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
 
 /* ---------- Motion ---------- */
 

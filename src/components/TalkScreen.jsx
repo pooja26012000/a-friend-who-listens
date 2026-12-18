@@ -3,9 +3,10 @@ import { greeting, clock } from '../format.js';
 import { LIMITS } from '../api.js';
 import { CheckIcon, MicIcon, SendIcon, SettingsIcon } from './Icons.jsx';
 import CrisisLink from './CrisisLink.jsx';
+import { MESSAGES } from '../api.js';
 
 // notice: { message, actions } where actions can include 'retry' and 'type'.
-export default function TalkScreen({ recorder, text, onTextChange, onSubmitText, notice, onClearNotice, onOpenCrisis, onOpenSettings, receipt }) {
+export default function TalkScreen({ recorder, text, onTextChange, onSubmitText, notice, onClearNotice, onOpenCrisis, onOpenSettings, onLookBack, receipt, waiting, onTryAgain }) {
   const inputRef = useRef(null);
   const talkRef = useRef(null);
   const actions = notice?.actions || [];
@@ -47,7 +48,7 @@ export default function TalkScreen({ recorder, text, onTextChange, onSubmitText,
   }
 
   return (
-    <main className={`screen talk${recording ? ' is-recording' : ''}`}>
+    <main className={`screen talk${recording ? ' is-recording' : ''}${waiting || receipt ? ' has-card' : ''}`}>
       <div className="talk__top">
         <span className="talk__greeting">{greeting()}</span>
         <button type="button" className="icon-button" aria-label="Settings" onClick={onOpenSettings}>
@@ -106,7 +107,17 @@ export default function TalkScreen({ recorder, text, onTextChange, onSubmitText,
         </div>
       </div>
 
-      {receipt && (
+      {waiting && (
+        <div className="receipt kept-note">
+          <p className="receipt__text">{MESSAGES.kept}</p>
+          <button type="button" className="chip-button" onClick={onTryAgain}>
+            Try again
+          </button>
+        </div>
+      )}
+
+      {/* One card at a time, so the typing box is never pushed under the footer. */}
+      {receipt && !waiting && (
         <div className="receipt">
           <span className="receipt__icon" aria-hidden="true">
             <CheckIcon />
@@ -114,6 +125,10 @@ export default function TalkScreen({ recorder, text, onTextChange, onSubmitText,
           <p className="receipt__text">{receipt}</p>
         </div>
       )}
+
+      <button type="button" className="lookback-link" onClick={onLookBack}>
+        Look back at your last 14 days
+      </button>
 
       <form className="type-form" onSubmit={submit}>
         <label htmlFor="type-entry" className="type-form__label">Or type instead</label>

@@ -5,7 +5,9 @@
 // { id, createdAt (ISO), source: 'voice'|'text', seconds, transcript, reply,
 //   onMind: [], maybeDo: [], tinyStep: string|null,
 //   stepStatus: null|'done'|'not_today', stepDoneAt: ISO|null,
-//   lighter: null|'lighter'|'a_bit'|'no' }
+//   lighter: null|'lighter'|'a_bit'|'no',
+//   keyPoints: [], themes: []|null, hiddenQuotes: [] (share page quotes she hid),
+//   pending: true while it is kept without a reply because the safety check couldn't run }
 
 const DB_NAME = 'afwl';
 const DB_VERSION = 1;
@@ -68,6 +70,11 @@ export function getAllEntries() {
 
 export function countEntries() {
   return run('readonly', (store) => store.count());
+}
+
+// Removes one entry.
+export function deleteEntry(id) {
+  return run('readwrite', (store) => store.delete(id));
 }
 
 // Removes every entry. Used by "Delete everything".

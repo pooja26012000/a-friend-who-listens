@@ -1,0 +1,17 @@
+[
+  { "daysAgo": 20, "themes": ["money"], "lighter": "no", "transcript": "Too old to count. Rent went up again." },
+  { "daysAgo": 14, "themes": ["money"], "lighter": "no", "transcript": "One day too old to count. The card bill came." },
+  { "daysAgo": 9, "themes": ["work or job search", "self doubt"], "lighter": "a_bit", "transcript": "Another rejection email today. I keep feeling like I'm behind everyone." },
+  { "daysAgo": 9, "themes": ["sleep"], "lighter": "lighter", "transcript": "I'm tired but I can't switch off at night." },
+  { "daysAgo": 8, "themes": ["work or job search"], "lighter": null, "transcript": "Two applications sent and no reply to either." },
+  { "daysAgo": 7, "themes": ["family expectations"], "lighter": "lighter", "transcript": "Papa asked again what my plan is. I didn't have an answer." },
+  { "daysAgo": 6, "themes": ["work or job search", "sleep"], "lighter": "a_bit", "transcript": "Interview got moved to Friday. I was up till three thinking about it." },
+  { "daysAgo": 5, "themes": ["a good day", "friends"], "lighter": "lighter", "transcript": "Had chai with Meera and laughed a lot." },
+  { "daysAgo": 5, "themes": ["work or job search"], "lighter": null, "transcript": "Interview prep all evening." },
+  { "daysAgo": 4, "themes": ["family expectations", "work or job search"], "lighter": "no", "transcript": "My cousin got promoted and everyone told me about it." },
+  { "daysAgo": 3, "themes": ["sleep", "body and health"], "lighter": "a_bit", "transcript": "Woke up at four again with a headache." },
+  { "daysAgo": 3, "themes": ["work or job search", "work or job search"], "lighter": "lighter", "transcript": "Interview done. It went better than I thought." },
+  { "daysAgo": 2, "themes": ["other"], "lighter": null, "transcript": "The lift is broken again." },
+  { "daysAgo": 1, "themes": ["family expectations", "other"], "lighter": "no", "transcript": "Mum wants me home for the wedding and I said maybe." },
+  { "daysAgo": 0, "themes": ["sleep", "work or job search"], "lighter": "lighter", "transcript": "Slept a little better. Still waiting to hear back." }
+]

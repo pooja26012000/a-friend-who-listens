@@ -18,6 +18,7 @@ import { layerA } from '../shared/crisis.js';
 import { prompts } from './prompts/index.js';
 
 const MAX_TEXT_CHARS = 4000;
+const MAX_RESEND_CHARS = 8000; // a kept 3 minute voice entry comes back as text and can run longer
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024; // 10 MB
 const MAX_AUDIO_SECONDS = 180; // 3 minutes, enforced on the phone; double-checked here
 
@@ -69,7 +70,7 @@ async function readEntry(request) {
     const body = await request.json().catch(() => null);
     const text = typeof body?.text === 'string' ? body.text.trim() : '';
     if (!text) return { error: [400, 'empty'] };
-    if (text.length > MAX_TEXT_CHARS) return { error: [413, 'tooLongText'] };
+    if (text.length > (body.resend === true ? MAX_RESEND_CHARS : MAX_TEXT_CHARS)) return { error: [413, 'tooLongText'] };
     return { source: 'text', text, steps: body.steps !== false };
   }
 
@@ -152,6 +153,7 @@ async function handleEntry(request, env) {
     }
 
     // 7. Layer B and the sort alongside the reply. CONCERN discards everything.
+    let safetyError = 'unclear_answer';
     const [replyResult, label, sorted] = await Promise.all([
       generateReply(env.GROQ_API_KEY, text, prompts.listening, {
         // Content-free counts of the reply guard, for the user zero week.
@@ -163,7 +165,7 @@ async function handleEntry(request, env) {
         (reply) => ({ reply }),
         (error) => ({ error })
       ),
-      checkConcern(env.GROQ_API_KEY, text, prompts.crisisCheck),
+      checkConcern(env.GROQ_API_KEY, text, prompts.crisisCheck, { onError: (e) => (safetyError = e) }),
       sortEntry(env.GROQ_API_KEY, text, prompts.sort),
     ]);
 
@@ -171,7 +173,13 @@ async function handleEntry(request, env) {
       logEvent('crisis_shown', { layer: 'B' });
       return json({ status: 'crisis' });
     }
-    if (label === 'UNKNOWN') logError({ kind: 'safety_check_unavailable' });
+    // Never show an unchecked reply. Her words go back to her phone, which keeps them and offers
+    // Try again. The generated reply is dropped, and the entry does not use up her daily count.
+    if (label !== 'SAFE') {
+      logError({ kind: 'safety_check_unavailable', status: safetyError });
+      await refund(env, code, countedDay);
+      return json({ status: 'unchecked', transcript: text });
+    }
 
     if (replyResult.error) throw replyResult.error;
     if (!replyResult.reply) {
@@ -181,11 +189,11 @@ async function handleEntry(request, env) {
     }
 
     // The sort never blocks the reply. If it failed, the lists and step are simply hidden.
-    // No tiny step when steps are off, or when the safety check could not run.
+    // No tiny step when steps are off.
     let sort = null;
     if (sorted) {
       sort = { ...sorted };
-      if (!entry.steps || label !== 'SAFE') sort.tiny_step = null;
+      if (!entry.steps) sort.tiny_step = null;
     } else {
       logError({ kind: 'sort_unavailable' });
     }

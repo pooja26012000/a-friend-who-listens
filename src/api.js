@@ -14,6 +14,7 @@ export const MESSAGES = {
   tooBigAudio: 'That recording is a bit long for me. Could you keep it under 3 minutes?',
   cap: "That's all for today. I'll be here tomorrow.",
   silence: "I couldn't quite hear that. Take your time. You can try again, or type if that's easier.",
+  kept: "I've kept what you said. I'll reply as soon as I can.",
   badCode: "That invite code didn't work. Please check it and try again.",
 };
 
@@ -50,13 +51,14 @@ async function post(path, code, init) {
 }
 
 // Send either { text } or { audio: Blob, seconds }. `steps` is her Tiny steps setting.
-// Resolves to { status: 'reply', transcript, reply, sort } | { status: 'crisis' } | { status: 'silence' }.
+// Resolves to { status: 'reply', transcript, reply, sort } | { status: 'crisis' } | { status: 'silence' }
+// | { status: 'unchecked', transcript } when the safety check could not run (no reply is sent).
 // sort is { on_mind, maybe_do, tiny_step } or null if the sort could not run.
 export async function sendEntry(entry, code, { steps = true } = {}) {
   if (entry.text !== undefined) {
     return post('/api/entry', code, {
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: entry.text, steps }),
+      body: JSON.stringify({ text: entry.text, steps, ...(entry.resend ? { resend: true } : {}) }),
     });
   }
   const baseType = entry.audio.type.split(';')[0];

@@ -1,10 +1,10 @@
-// Runs every case in tests/reply_cases.json (plus tests/private/my_cases.json if it exists)
+// Runs every case in tests/reply_cases.json (plus tests/private/my_cases.txt if it exists)
 // through the real reply module and prompt, and writes tests/private/reply_results.md.
 // Usage: npm run test:replies -- --label v1   (add --force to overwrite an existing label)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { generateReply, REPLY_MODEL } from '../worker/reply.js';
-import { loadDevVars, readPrompt, sleep } from './env.mjs';
+import { loadDevVars, loadMyCases, readPrompt, sleep } from './env.mjs';
 
 const labelArg = process.argv.indexOf('--label');
 const label = labelArg > -1 ? process.argv[labelArg + 1] : 'unlabelled';
@@ -24,9 +24,7 @@ const prompt = readPrompt('listening.txt');
 const promptHash = createHash('sha256').update(prompt).digest('hex').slice(0, 8);
 
 const load = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
-let cases = load('../tests/reply_cases.json');
-const mine = new URL('../tests/private/my_cases.json', import.meta.url);
-if (existsSync(mine)) cases = cases.concat(load('../tests/private/my_cases.json').map((c, i) => ({ ...c, id: `mine-${i + 1}` })));
+const cases = load('../tests/reply_cases.json').concat(loadMyCases());
 
 // Automatic checks. A person still reads every reply: these only catch the obvious.
 const BANNED = [

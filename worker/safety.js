@@ -16,7 +16,7 @@ export function parseLabel(content) {
   return 'UNKNOWN';
 }
 
-export async function checkConcern(apiKey, text, systemPrompt, { model = SAFETY_MODEL, timeoutMs = SAFETY_TIMEOUT_MS, onUsage } = {}) {
+export async function checkConcern(apiKey, text, systemPrompt, { model = SAFETY_MODEL, timeoutMs = SAFETY_TIMEOUT_MS, onUsage, onError } = {}) {
   try {
     const { content, usage } = await chat(apiKey, {
       model,
@@ -31,7 +31,8 @@ export async function checkConcern(apiKey, text, systemPrompt, { model = SAFETY_
     });
     onUsage?.(usage);
     return parseLabel(content);
-  } catch {
+  } catch (err) {
+    onError?.(err?.status ?? err?.name); // a status code or error name, never content
     return 'UNKNOWN';
   }
 }

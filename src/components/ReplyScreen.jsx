@@ -16,6 +16,8 @@ const LIGHTER = [
 export default function ReplyScreen({
   entry,
   stepsOn,
+  fullNotes,
+  showNudge,
   doneMessage,
   showHomeCard,
   onHomeCardClose,
@@ -27,7 +29,11 @@ export default function ReplyScreen({
 }) {
   const replyRef = useRef(null);
   const [expanded, setExpanded] = useState(false);
+  const keyPoints = fullNotes ? [] : entry.keyPoints || [];
+  const showPoints = keyPoints.length > 0 && !expanded;
+  // Without key points (setting is Full text, or the sort failed) long notes are shortened instead.
   const isLong = entry.transcript.length > LONG_NOTE_CHARS;
+  const canToggle = keyPoints.length > 0 || isLong;
 
   // Move focus to the reply so screen readers read it first.
   useEffect(() => {
@@ -50,10 +56,18 @@ export default function ReplyScreen({
 
       <section className="card" aria-labelledby="said-title">
         <h2 id="said-title" className="eyebrow">What you said</h2>
-        <p className={`said__text${isLong && !expanded ? ' is-clamped' : ''}`}>{entry.transcript}</p>
-        {isLong && (
+        {showPoints ? (
+          <ul className="said__points">
+            {keyPoints.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className={`said__text${isLong && !expanded ? ' is-clamped' : ''}`}>{entry.transcript}</p>
+        )}
+        {canToggle && (
           <button type="button" className="said__toggle" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
-            {expanded ? 'Show less' : 'Show full note'}
+            {!expanded ? 'Show full note' : keyPoints.length > 0 ? 'Show key points' : 'Show less'}
           </button>
         )}
       </section>
@@ -61,6 +75,8 @@ export default function ReplyScreen({
       <section className="reply-card" ref={replyRef} tabIndex={-1} aria-label="Reply">
         <p className="reply-card__text">{entry.reply}</p>
       </section>
+
+      {showNudge && <p className="nudge">Is there someone you'd want to tell this to?</p>}
 
       {(onMind.length > 0 || maybeDo.length > 0) && (
         <div className={`lists${onMind.length && maybeDo.length ? '' : ' lists--single'}`}>

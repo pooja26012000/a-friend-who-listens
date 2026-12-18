@@ -7,6 +7,8 @@ const KEYS = {
   stepsOff: 'afwl.stepsOff',
   homeCardDone: 'afwl.homeCardDone',
   continueInBrowser: 'afwl.continueInBrowser',
+  fullNotes: 'afwl.fullNotes',
+  nudgedAt: 'afwl.nudgedAt',
 };
 
 function get(key) {
@@ -34,6 +36,10 @@ export const store = {
   clearCode: () => set(KEYS.code, null),
   stepsOn: () => get(KEYS.stepsOff) !== '1',
   setStepsOn: (on) => set(KEYS.stepsOff, on ? null : '1'),
+  showFullNotes: () => get(KEYS.fullNotes) === '1',
+  setShowFullNotes: (full) => set(KEYS.fullNotes, full ? '1' : null),
+  nudgedAt: () => get(KEYS.nudgedAt),
+  setNudgedAt: (iso) => set(KEYS.nudgedAt, iso),
   homeCardDone: () => get(KEYS.homeCardDone) === '1',
   setHomeCardDone: () => set(KEYS.homeCardDone, '1'),
   continuedInBrowser: () => get(KEYS.continueInBrowser) === '1',

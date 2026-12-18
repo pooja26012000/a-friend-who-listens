@@ -48,6 +48,16 @@ function doneSteps(entries) {
   return entries.filter((e) => e.tinyStep && e.stepStatus === 'done' && e.stepDoneAt);
 }
 
+const NUDGE_EVERY_DAYS = 7;
+
+// The quiet "someone you'd want to tell this to?" line: at most once every 7 days, and not before
+// her 3rd entry. It only appears under a reply, and the Worker only replies when the safety check said SAFE.
+export function shouldNudge({ entryCount, nudgedAt, now = new Date() }) {
+  if (entryCount < 3) return false;
+  if (!nudgedAt) return true;
+  return daysBetween(new Date(nudgedAt), now) >= NUDGE_EVERY_DAYS;
+}
+
 // Talk screen card: a step she marked Done in the last 3 days (today, yesterday, the day before).
 export function talkReceipt(entries, now = new Date()) {
   const recent = doneSteps(entries)

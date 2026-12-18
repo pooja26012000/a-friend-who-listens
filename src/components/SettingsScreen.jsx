@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BackIcon } from './Icons.jsx';
 
-export default function SettingsScreen({ stepsOn, onToggleSteps, onReadAgain, onDeleteEverything, onOpenCrisis, onBack }) {
+export default function SettingsScreen({ stepsOn, onToggleSteps, fullNotes, onChangeNotes, onLookBack, onReadAgain, onDeleteEverything, onOpenCrisis, onBack }) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -39,7 +39,30 @@ export default function SettingsScreen({ stepsOn, onToggleSteps, onReadAgain, on
         </button>
       </section>
 
+      <fieldset className="card settings__notes">
+        <legend className="settings__name">Show my notes as</legend>
+        <div className="settings__choices">
+          {[
+            [false, 'Key points'],
+            [true, 'Full text'],
+          ].map(([value, label]) => (
+            <label key={label} className={`choice${fullNotes === value ? ' is-on' : ''}`}>
+              <input type="radio" name="notes-as" checked={fullNotes === value} onChange={() => onChangeNotes(value)} />
+              {label}
+            </label>
+          ))}
+        </div>
+        <p className="settings__hint" role="status">
+          {fullNotes
+            ? 'From your next note, "What you said" shows everything, word for word.'
+            : 'From your next note, "What you said" shows a few short points. You can still open the full note.'}
+        </p>
+      </fieldset>
+
       <section className="card settings__list">
+        <button type="button" className="settings__item" onClick={onLookBack}>
+          Look back at your last 14 days
+        </button>
         <button type="button" className="settings__item" onClick={onReadAgain}>
           Read again: what this app is
         </button>
