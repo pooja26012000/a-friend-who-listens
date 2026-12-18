@@ -15,7 +15,7 @@ Check every item before each pilot release. The phase in which it became true is
 ## Phase 2 safety additions
 
 - [x] Invite code gate: no valid code, no Groq call.
-- [x] Daily caps: 30 entries per code, 45 in total (was 300, then 180, until Phase 5a), reset 00:00 UTC. No Groq call after a cap. A counted entry that then fails at Groq is refunded.
+- [x] Daily caps: 5 entries per code (was 30) and 45 in total (was 300, then 180), reset 00:00 UTC. No Groq call after a cap. A counted entry that then fails at Groq is refunded.
 - [x] Silence and phantom words never get a reply, and do not count toward caps.
 - [x] Crisis screen with fixed text only, reached by a phrase check (Layer A), a model check (Layer B), or the always-visible "Need to talk to someone now?" link.
 - [x] Crisis events are logged without content.

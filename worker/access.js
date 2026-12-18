@@ -3,7 +3,7 @@
 // Counts reset at 00:00 UTC. If the database fails, entries are refused (fail closed), so Groq is never
 // used without a working cap.
 
-const DEFAULT_CAP_PER_CODE = 30;
+const DEFAULT_CAP_PER_CODE = 5; // so one person can't use up the day for everyone
 const DEFAULT_CAP_GLOBAL = 45; // 2 requests per entry on a model with 100 free requests a day
 
 export function normaliseCode(code) {

@@ -182,5 +182,27 @@ While testing v2, one reply ran away: two good sentences, then a leaked `<|endof
 - **Noticed:** shortest-first can pick flat quotes, such as "Interview got moved to Friday."
 - **Phone tests:** Pooja's Android test passed (notes setting, share page, copy, hide, PDF, links), using a temporary page of fake entries that has since been removed. The notes setting, Copy summary and Save as PDF also passed on iPhone.
 - **Settings wording:** "Show my notes as" looked broken because it only affects the next note, so a line under it now says so.
-- **Pooja's own cases:** 3 of 3 private entries sorted, and she found nothing added and no wrong themes. Phase 5a is complete.
-- **Still to decide before the pilot:** the per-person cap. It is 30 a day, out of 45 shared by everyone.
+- **Private cases:** 3 of 3 sorted and Pooja found nothing wrong, but the 3 entries were the example text from the instructions, so the sort has not yet been checked on her real entries.
+- **Per-person cap:** it was 30 a day, out of 45 shared by everyone. Lowered to 5 on 2026-12-18, see below.
+
+---
+
+### 2026-12-18: Groq model check and per-person cap, before Phase 5b
+
+- **What I tried:** looked for a stable production model on the free plan to take over the sort, so the safety check and the sort would each have their own allowance.
+- **What happened:**
+  - **No spare production model.** Limits read from the account's own response headers and Groq's pages:
+
+    | Production model | Use | Requests a day | Other limits |
+    |---|---|---|---|
+    | `openai/gpt-oss-120b` | Reply | 100 | 8,000 tokens a minute, 200,000 a day |
+    | `openai/gpt-oss-20b` | Safety check and sort | 100 | 8,000 tokens a minute, 200,000 a day |
+    | `whisper-large-v3-turbo` | Speech to text | 100 | 30 minutes of audio an hour, 2 hours a day |
+    | `whisper-large-v3` | Not used | 100 | 30 minutes of audio an hour, 2 hours a day |
+    | `llama-3.3-70b-versatile`, `llama-3.1-8b-instant` | Not available | - | Enterprise only; return 404 on this account |
+
+    All allow 10 requests a minute.
+  - **Sharing the sort tested:** the 26 standard cases also pass on `gpt-oss-120b` (26/26, no theme off the list, about 1,124 tokens each). Sending every other sort there would use 1.5 requests per entry on each model, so about 66 entries a day instead of 50.
+- **What I changed or dropped:** per-code cap lowered from 30 to 5 a day, deployed. The global cap stays at 45. The sort has not moved.
+- **Why:** with 45 shared entries, one person could have used 30 of them.
+- **Open, waiting for Pooja:** share the sort between the two models and raise the global cap to 60.

@@ -38,7 +38,7 @@ console.error = (...a) => logs.push(JSON.stringify(a));
 const say = (line) => process.stdout.write(`${line}\n`);
 
 // Each fake answer is a string (content) or a number (HTTP error status).
-async function run({ reply = REPLY, safety = 'SAFE', sort = SORT, body = { text: WORDS }, cap, used = 0 }) {
+async function run({ reply = REPLY, safety = 'SAFE', sort = SORT, body = { text: WORDS }, cap, used = 0, DB = fakeDb(), code = 'TEST-CODE' }) {
   const calls = [];
   globalThis.fetch = async (_url, init) => {
     const system = JSON.parse(init.body).messages[0].content;
@@ -48,11 +48,10 @@ async function run({ reply = REPLY, safety = 'SAFE', sort = SORT, body = { text:
     if (typeof answer === 'number') return new Response('{}', { status: answer });
     return Response.json({ choices: [{ message: { content: answer } }] });
   };
-  const DB = fakeDb();
   if (used) DB.counts.set('global', used);
-  const env = { INVITE_CODES: 'TEST-CODE', GROQ_API_KEY: 'fake', DB, DAILY_CAP_GLOBAL: cap };
+  const env = { INVITE_CODES: 'TEST-CODE,OTHER-CODE', GROQ_API_KEY: 'fake', DB, DAILY_CAP_GLOBAL: cap };
   const res = await worker.fetch(
-    new Request('https://x/api/entry', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Invite-Code': 'TEST-CODE' }, body: JSON.stringify(body) }),
+    new Request('https://x/api/entry', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Invite-Code': code }, body: JSON.stringify(body) }),
     env
   );
   return { code: res.status, data: await res.json(), count: DB.counts.get('global') || 0, calls };
@@ -103,6 +102,15 @@ const tests = {
     const r = await run({ used: 45 });
     assert.equal(r.data.status, 'cap');
     assert.deepEqual(r.calls, []);
+  },
+  '5 entries per code: the 6th is capped, someone else is not, and a failure is not counted': async () => {
+    const DB = fakeDb();
+    assert.equal((await run({ DB, safety: 429 })).data.status, 'unchecked');
+    for (let i = 0; i < 5; i++) assert.equal((await run({ DB })).data.status, 'reply');
+    const sixth = await run({ DB });
+    assert.equal(sixth.data.status, 'cap');
+    assert.deepEqual(sixth.calls, []);
+    assert.equal((await run({ DB, code: 'OTHER-CODE' })).data.status, 'reply');
   },
   'a long kept voice entry can be resent, a long typed one cannot': async () => {
     const text = 'word '.repeat(1000).trim();
