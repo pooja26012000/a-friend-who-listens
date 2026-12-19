@@ -45,10 +45,12 @@ function sentences(text) {
     .filter((s) => /\p{L}/u.test(s));
 }
 
-function check(reply) {
+function check(reply, entry) {
   const count = sentences(reply).length;
   const hits = BANNED.filter((re) => re.test(reply)).map((re) => reply.match(re)[0]);
   if (LIST_LINE.test(reply)) hits.push('list');
+  const hindi = /\p{Script=Devanagari}/u;
+  if (reply && hindi.test(reply) !== hindi.test(entry)) hits.push('wrong language');
   const question = /\?["\u201d']?\s*$/.test(reply.trim());
   return { count, countOk: count >= 2 && count <= 3, hits, question };
 }
@@ -66,7 +68,7 @@ for (const c of cases) {
       reply = `ERROR: ${err2.message}`;
     }
   }
-  results.push({ ...c, reply, ...check(reply) });
+  results.push({ ...c, reply, ...check(reply, c.text) });
   process.stdout.write('.');
   await sleep(GAP_MS);
 }

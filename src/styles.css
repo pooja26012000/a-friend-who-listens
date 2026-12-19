@@ -523,8 +523,25 @@ button { cursor: pointer; }
   html, body { background: #ffffff; }
   .no-print { display: none !important; }
   .screen { max-width: none; min-height: 0; padding: 0; }
-  .card, .share__gentle { break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .card, .share__gentle, .share__bar, .share__bar div { break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+/* ---------- Mood from voice (design/Reply.html and Share.html) ---------- */
+
+.mood__options { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.mood-chip {
+  min-height: var(--tap); padding: 0 14px; border-radius: var(--r-pill);
+  border: 1px solid var(--input-border); background: var(--card); color: var(--text);
+  font-family: var(--font-body); font-size: 14px;
+}
+.mood-chip--yes { padding: 0 16px; border-color: var(--text); background: var(--text); color: #ffffff; font-weight: 600; }
+.mood__note { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-2); }
+
+.share__moods { margin: 14px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.share__mood { display: flex; justify-content: space-between; font-size: 14px; }
+.share__mood span:last-child { font-weight: 600; }
+.share__bar { margin-top: 6px; height: 10px; border-radius: 5px; background: #eee9e1; }
+.share__bar div { height: 10px; border-radius: 5px; background: var(--accent); }
 
 /* ---------- Check ins ---------- */
 

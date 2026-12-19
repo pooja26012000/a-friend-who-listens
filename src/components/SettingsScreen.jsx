@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { BackIcon } from './Icons.jsx';
 import CheckInSettings from './CheckInSettings.jsx';
+import MoodSettings from './MoodSettings.jsx';
 import Switch from './Switch.jsx';
 
-export default function SettingsScreen({ stepsOn, onToggleSteps, checkIns, fullNotes, onChangeNotes, onLookBack, onReadAgain, onDeleteEverything, onOpenCrisis, onBack }) {
+export default function SettingsScreen({ stepsOn, onToggleSteps, checkIns, mood, fullNotes, onChangeNotes, onLookBack, onReadAgain, onDeleteEverything, onOpenCrisis, onBack }) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -26,6 +27,8 @@ export default function SettingsScreen({ stepsOn, onToggleSteps, checkIns, fullN
       </section>
 
       <CheckInSettings {...checkIns} />
+
+      <MoodSettings {...mood} />
 
       <fieldset className="card settings__notes">
         <legend className="settings__name">Show my notes as</legend>

@@ -7,6 +7,7 @@
 //   stepStatus: null|'done'|'not_today'|'not_yet', stepDoneAt: ISO|null,
 //   lighter: null|'lighter'|'a_bit'|'no',
 //   followUpOn: local date she asked to be checked on, followUpShown: true once shown in the app,
+//   mood: the mood she confirmed, if any (shared/moods.js). Guesses are never saved,
 //   keyPoints: [], themes: []|null, hiddenQuotes: [] (share page quotes she hid),
 //   pending: true while it is kept without a reply because the safety check couldn't run }
 

@@ -13,9 +13,11 @@ import { transcribe, GroqError } from './groq.js';
 import { generateReply, REPLY_MODEL } from './reply.js';
 import { checkConcern, SAFETY_MODEL } from './safety.js';
 import { sortWhereThereIsRoom } from './sort.js';
-import { isSilentTranscript } from './silence.js';
+import { isSilentTranscript, unclearSpeech } from './silence.js';
 import { isValidCode, hasRoom, countEntry, refundEntry } from './access.js';
 import { countTap, runCheckIns, stayQuiet, sync, turnOff, turnOn } from './checkins.js';
+import { countMood } from './moodcounts.js';
+import { VOICE_NOTES } from '../shared/moods.js';
 import { layerA } from '../shared/crisis.js';
 import { prompts } from './prompts/index.js';
 
@@ -92,7 +94,17 @@ async function readEntry(request) {
     const fileName = AUDIO_TYPES[baseType];
     if (!fileName) return { error: [415, 'badRequest'] };
 
-    return { source: 'voice', audio, fileName, seconds, steps: form.get('steps') !== 'false' };
+    // Only if she turned on "Notice how I sound": ask for a mood, with any comparisons her phone made.
+    // Anything that isn't one of our fixed phrases is ignored, so no numbers can get through.
+    let moods;
+    if (form.get('mood') === 'true') {
+      const notes = String(form.get('voice') || '').split(',').filter((n) => VOICE_NOTES.includes(n));
+      // "About the same as usual" adds nothing to the words, so it is treated like no voice notes.
+      const different = [...new Set(notes)].filter((n) => n !== 'about the same as usual');
+      moods = { prompt: prompts.sortMood, voice: different.length ? different : null };
+    }
+
+    return { source: 'voice', audio, fileName, seconds, steps: form.get('steps') !== 'false', moods };
   }
 
   return { error: [415, 'badRequest'] };
@@ -134,9 +146,16 @@ async function handleEntry(request, env, ctx) {
     // 3. Transcribe voice. 4. Silence is not counted and gets no reply.
     let text = entry.text;
     if (entry.source === 'voice') {
-      text = await transcribe(env.GROQ_API_KEY, entry.audio, entry.fileName);
+      const heard = await transcribe(env.GROQ_API_KEY, entry.audio, entry.fileName);
+      text = heard.text;
       if (isSilentTranscript(text, entry.seconds)) {
         logEvent('silence');
+        return json({ status: 'silence' });
+      }
+      // Wrong language or mostly guessing: same gentle message, before anything relies on the words.
+      const unclear = unclearSpeech(heard);
+      if (unclear) {
+        logEvent('unclear_speech', { reason: unclear });
         return json({ status: 'silence' });
       }
     }
@@ -207,7 +226,7 @@ async function handleEntry(request, env, ctx) {
     // 8. The sort never blocks the reply. If it failed, the lists and step are simply hidden.
     // No tiny step when steps are off.
     let sortError = null;
-    const sorted = await sortWhereThereIsRoom(env.GROQ_API_KEY, text, prompts.sort, left, { onError: (e) => (sortError = e) });
+    const sorted = await sortWhereThereIsRoom(env.GROQ_API_KEY, text, prompts.sort, left, { moods: entry.moods, onError: (e) => (sortError = e) });
     let sort = null;
     if (sorted) {
       sort = { ...sorted };
@@ -257,6 +276,7 @@ async function handleEvent(request, env, ctx) {
     // Typed words the phone stopped before sending. Opening the screen from a link is not an entry.
     if (body.layer === 'A_browser') await quietCheckIns(env, ctx, code, 2);
   }
+  if (body?.kind === 'mood') await countMood(env, code, body.result, body.wordsMatched).catch((err) => logError({ kind: 'mood_count', name: err?.name }));
   if (body?.kind === 'check_in_tapped') await countTap(env, code).catch((err) => logError({ kind: 'check_in_tap', name: err?.name }));
   return new Response(null, { status: 204 });
 }

@@ -9,6 +9,7 @@ const KEYS = {
   continueInBrowser: 'afwl.continueInBrowser',
   fullNotes: 'afwl.fullNotes',
   nudgedAt: 'afwl.nudgedAt',
+  moodOn: 'afwl.moodOn',
   checkIn: 'afwl.checkIn',
   checkInOffPending: 'afwl.checkInOffPending',
 };
@@ -40,6 +41,8 @@ export const store = {
   setStepsOn: (on) => set(KEYS.stepsOff, on ? null : '1'),
   showFullNotes: () => get(KEYS.fullNotes) === '1',
   setShowFullNotes: (full) => set(KEYS.fullNotes, full ? '1' : null),
+  moodOn: () => get(KEYS.moodOn) === '1',
+  setMoodOn: (on) => set(KEYS.moodOn, on ? '1' : null),
   nudgedAt: () => get(KEYS.nudgedAt),
   setNudgedAt: (iso) => set(KEYS.nudgedAt, iso),
   // { minute, endpoint } while check ins are on, otherwise null

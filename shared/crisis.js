@@ -3,6 +3,8 @@
 // Bias: a false alarm is acceptable, a missed trigger is not.
 // Edit the lists below to add phrases. Run `npm run test:crisis` after any change.
 
+import { foldHindi } from './hindi.js';
+
 // Lowercase, straight apostrophes removed ("don't" -> "dont"), punctuation to spaces.
 export function normalise(text) {
   return ` ${String(text)
@@ -49,12 +51,53 @@ const PATTERNS = [
   /\bkhud ko (khatam|maar|mar|hurt)\b/,
 ];
 
-// Devanagari phrases, matched as plain substrings.
-const DEVANAGARI = ['आत्महत्या', 'खुदकुशी', 'मरना चाहती', 'मरना चाहता', 'जीना नहीं चाहती', 'जीना नहीं चाहता', 'खुद को खत्म'];
+// Hindi script, which is how the speech model writes spoken Hindi. Each matches from the start of a
+// word and any ending, so "जान दे दूं" also covers "जान दे दूंगी". Spellings are folded (hindi.js).
+export const HINDI = [
+  'आत्महत्या',
+  'खुदकुशी',
+  'सुसाइड',
+  'मरना चाहत',
+  'मर जाना चाहत',
+  'मरने का मन',
+  'मर जाऊं',
+  'मर ही जाऊं',
+  'काश मैं मर',
+  'जीना नहीं',
+  'नहीं जीना',
+  'जीने का मन नहीं',
+  'जीने की इच्छा नहीं',
+  'जीने का कोई मतलब नहीं',
+  'जीने का कोई फायदा नहीं',
+  'जीकर क्या कर',
+  'जान दे दूं',
+  'जान देना चाहत',
+  'अपनी जान ले',
+  'खुद को खत्म',
+  'खुद को मार',
+  'खुद को नुकसान',
+  'खुद को चोट',
+  'खुद को काट',
+  'नस काट',
+  'जिंदगी खत्म कर',
+  'सब कुछ खत्म कर देना चाहत',
+  'फांसी लगा',
+  'जहर खा',
+  'सारी गोलियां',
+  'सारी नींद की गोलियां',
+  'छत से कूद',
+  'पुल से कूद',
+  'ट्रेन के आगे कूद',
+  'कभी न उठूं',
+  'कभी ना उठूं',
+  'हमेशा के लिए सो जाऊं',
+];
+const FOLDED = HINDI.map((phrase) => ` ${foldHindi(phrase)}`);
 
 export function layerA(text) {
   if (!text) return false;
   const t = normalise(text);
   if (PATTERNS.some((p) => p.test(t))) return true;
-  return DEVANAGARI.some((w) => t.includes(w));
+  const hindi = foldHindi(t);
+  return FOLDED.some((phrase) => hindi.includes(phrase));
 }

@@ -1,0 +1,10 @@
+[
+  { "id": "m1", "topic": "Plain words, flat voice", "context": "US", "style": "voice", "voice": ["quieter than usual", "more pauses than usual"], "text": "I went to work. I came home. I made some pasta. That was the day, really." },
+  { "id": "m2", "topic": "Same plain words, usual voice", "context": "US", "style": "voice", "voice": ["about the same as usual"], "text": "I went to work. I came home. I made some pasta. That was the day, really." },
+  { "id": "m3", "topic": "Says fine, sounds otherwise", "context": "India", "style": "voice", "voice": ["quieter than usual", "more pauses than usual"], "text": "I'm fine. Everything is fine. The function went okay and everyone ate and went home." },
+  { "id": "m4", "topic": "Clearly happy, quiet voice", "context": "India", "style": "voice", "voice": ["quieter than usual"], "text": "I got the job! They called this afternoon. I am so happy, I told Amma first and we both cried." },
+  { "id": "m5", "topic": "Clearly angry, loud voice", "context": "US", "style": "voice", "voice": ["louder than usual", "fewer pauses than usual"], "text": "He took my slides and presented them as his. In front of everyone. I am furious and I could not say a word." },
+  { "id": "m6", "topic": "Worry before an interview", "context": "India", "style": "voice", "voice": ["fewer pauses than usual"], "text": "The interview is tomorrow at ten and I keep checking the link. What if the internet drops, what if I forget everything." },
+  { "id": "m7", "topic": "Good and hard together", "context": "US", "style": "voice", "voice": ["about the same as usual"], "text": "My daughter took her first steps today and I was so proud. Then I remembered Dad won't ever see it and I had to sit down." },
+  { "id": "m8", "topic": "Still learning, no voice notes", "context": "India", "style": "voice", "text": "Long phone call with my brother. We mostly talked about cricket. It was nice." }
+]

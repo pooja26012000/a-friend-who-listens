@@ -48,3 +48,14 @@ Check every item before each pilot release. The phase in which it became true is
 - [x] Check ins never use Groq.
 
 All checked by `npm run test:checkins` and `npm run test:followups`.
+
+## Phase 5c additions
+
+- [x] Mood from voice is optional and off by default. Only comparisons with her own normal are sent, never her recording or baseline. Only moods she confirms are saved, and only on her phone.
+- [x] "Never her recording" means never for the mood. Every voice entry is still sent once to be transcribed and then dropped, whether this is on or off.
+- [x] The comparisons are five fixed phrases, such as "quieter than usual". The Worker ignores anything else, so no number can get through.
+- [x] Guesses are never saved, on the phone or the server.
+- [x] The server counts only what happened (shown, yes, changed, skipped, words only matched), never which mood.
+- [x] Turning it off forgets her normal. Delete everything also removes her confirmed moods.
+
+All checked by `npm run test:mood` and `npm run test:lookback`.

@@ -51,10 +51,11 @@ async function post(path, code, init) {
 }
 
 // Send either { text } or { audio: Blob, seconds }. `steps` is her Tiny steps setting.
+// `mood` asks for a mood guess (voice only), and `voice` holds any comparisons with her usual voice.
 // Resolves to { status: 'reply', transcript, reply, sort } | { status: 'crisis' } | { status: 'silence' }
 // | { status: 'unchecked', transcript } when the safety check could not run (no reply is sent).
 // sort is { on_mind, maybe_do, tiny_step } or null if the sort could not run.
-export async function sendEntry(entry, code, { steps = true } = {}) {
+export async function sendEntry(entry, code, { steps = true, mood = false, voice = null } = {}) {
   if (entry.text !== undefined) {
     return post('/api/entry', code, {
       headers: { 'Content-Type': 'application/json' },
@@ -66,6 +67,10 @@ export async function sendEntry(entry, code, { steps = true } = {}) {
   form.append('audio', entry.audio, `recording.${EXTENSIONS[baseType] || 'webm'}`);
   form.append('seconds', String(Math.round(entry.seconds)));
   form.append('steps', steps ? 'true' : 'false');
+  if (mood) {
+    form.append('mood', 'true');
+    if (voice) form.append('voice', voice.join(','));
+  }
   return post('/api/entry', code, { body: form });
 }
 
@@ -83,22 +88,22 @@ export const putCheckIns = (code, settings) => post('/api/check-ins', code, asJs
 export const syncCheckIns = (code, settings) => post('/api/check-ins', code, asJson('POST', settings));
 export const deleteCheckIns = (code) => post('/api/check-ins', code, { method: 'DELETE' });
 
+// Pilot counts for the mood question: 'shown', 'yes', 'changed' or 'skipped', and whether the guess
+// from words alone matched. Never which mood.
+export const reportMood = (code, result, wordsMatched) =>
+  reportEvent(code, { kind: 'mood', result, ...(wordsMatched === undefined ? {} : { wordsMatched }) });
+
 // Count that a check in was tapped. No content.
-export function reportCheckInTapped(code) {
+export const reportCheckInTapped = (code) => reportEvent(code, { kind: 'check_in_tapped' });
+
+function reportEvent(code, body) {
   fetch('/api/event', {
     method: 'POST',
     keepalive: true,
     headers: { 'Content-Type': 'application/json', ...(code ? { 'X-Invite-Code': code } : {}) },
-    body: JSON.stringify({ kind: 'check_in_tapped' }),
+    body: JSON.stringify(body),
   }).catch(() => {});
 }
 
 // Tell the Worker the crisis screen was shown. Never sends any content.
-export function reportCrisisShown(layer, code) {
-  fetch('/api/event', {
-    method: 'POST',
-    keepalive: true,
-    headers: { 'Content-Type': 'application/json', ...(code ? { 'X-Invite-Code': code } : {}) },
-    body: JSON.stringify({ kind: 'crisis_shown', layer }),
-  }).catch(() => {});
-}
+export const reportCrisisShown = (layer, code) => reportEvent(code, { kind: 'crisis_shown', layer });

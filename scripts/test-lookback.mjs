@@ -33,6 +33,15 @@ assert.deepEqual(quotes(lookBack([{ ...fixture[0], createdAt: at(0), themes: ['s
 // Kept entries have not been checked, so they never count.
 assert.equal(lookBack(make([[0], [1], [2], [3], [4]]).map((e, i) => (i ? e : { ...e, pending: true })), now), null);
 
+// Moods: 3 anxious (8, 6 and 0 days ago), 2 low or sad, 1 happy. The 2 angry ones are too old.
+assert.deepEqual(page.moods.map((m) => [m.label, m.count]), [['Anxious', 3], ['Low or sad', 2], ['Happy', 1]]);
+assert.match(summaryText(page), /Moods I confirmed\n- Anxious, 3 times\n- Low or sad, 2 times\n- Happy, 1 time\n/);
+const withMoods = (list) => lookBack(make([[0], [1], [2], [3], [4]]).map((e, i) => ({ ...e, ...(list[i] ? { mood: list[i] } : {}) })), now);
+assert.deepEqual(withMoods(['happy', 'happy']).moods, [], 'hidden below 3');
+assert.doesNotMatch(summaryText(withMoods(['happy', 'happy'])), /mood/i);
+assert.equal(withMoods(['happy', 'happy', 'mixed']).moods.length, 2);
+assert.deepEqual(withMoods(['happy', 'happy', 'depressed']).moods, [], 'only moods from the list');
+
 // Not enough yet: too few entries, or too few days.
 assert.equal(lookBack([], now), null);
 assert.equal(lookBack(make([[0], [1], [2]]), now), null);
@@ -59,5 +68,5 @@ assert.equal(nudge({ nudgedAt: at(7) }), true);
 
 // No condition names in the copied summary.
 const summary = summaryText(page);
-assert.doesNotMatch(summary, /diagnos|disorder|depress|anxi|symptom|insomnia|burnout|trauma|ptsd|ocd|adhd|bipolar|panic/i);
+assert.doesNotMatch(summary, /diagnos|disorder|depress|anxiety|symptom|insomnia|burnout|trauma|ptsd|ocd|adhd|bipolar|panic/i);
 console.log(`All look back checks passed.\n\n--- copied summary ---\n${summary}`);

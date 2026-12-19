@@ -3,6 +3,7 @@
 // hidden, so a zero is never shown.
 
 import { layerA } from '../shared/crisis.js';
+import { MOODS, isMood } from '../shared/moods.js';
 import { THEMES } from '../shared/themes.js';
 import { daysBetween } from './receipts.js';
 
@@ -12,6 +13,7 @@ const MIN_DAYS = 3;
 const MIN_THEME_COUNT = 2;
 const MAX_THEMES_SHOWN = 3;
 const MIN_LIGHTER_ANSWERS = 5;
+const MIN_MOODS = 3;
 const MIN_QUOTES = 2;
 const MAX_QUOTES = 3;
 const MIN_QUOTE_WORDS = 5;
@@ -97,6 +99,16 @@ function pickQuotes(recent, themes) {
     .map((q) => ({ entryId: q.entry.id, text: q.text }));
 }
 
+// Only moods she confirmed. Guesses are never saved, so they can't be counted. Most often first.
+function confirmedMoods(recent) {
+  const confirmed = recent.map((e) => e.mood).filter(isMood);
+  if (confirmed.length < MIN_MOODS) return [];
+  return Object.keys(MOODS)
+    .map((mood) => ({ mood, label: MOODS[mood], count: confirmed.filter((m) => m === mood).length }))
+    .filter((m) => m.count > 0)
+    .sort((a, b) => b.count - a.count);
+}
+
 // Counted out of the entries where she answered, so unanswered ones never look like a "No".
 function lighterLine(recent) {
   const answered = recent.filter((e) => e.lighter);
@@ -111,7 +123,7 @@ export function lookBack(entries, now = new Date()) {
   const days = new Set(recent.map((e) => new Date(e.createdAt).toDateString()));
   if (recent.length < MIN_ENTRIES || days.size < MIN_DAYS) return null;
   const themes = topThemes(recent);
-  return { range: dateRange(now), themes, quotes: pickQuotes(recent, themes), lighter: lighterLine(recent) };
+  return { range: dateRange(now), themes, moods: confirmedMoods(recent), quotes: pickQuotes(recent, themes), lighter: lighterLine(recent) };
 }
 
 // Plain text for "Copy summary". Same facts as the page, and no condition names.
@@ -120,6 +132,10 @@ export function summaryText(page) {
   if (page.themes.length) {
     lines.push('', 'What kept coming up');
     for (const t of page.themes) lines.push(`- ${t.label}, ${t.count} times`);
+  }
+  if (page.moods.length) {
+    lines.push('', 'Moods I confirmed');
+    for (const m of page.moods) lines.push(`- ${m.label}, ${m.count} ${m.count === 1 ? 'time' : 'times'}`);
   }
   if (page.quotes.length) lines.push('', 'In my words', ...page.quotes.map((q) => `"${q.text}"`));
   if (page.lighter) lines.push('', 'How I felt after', page.lighter.replace('You tapped', 'I tapped'));

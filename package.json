@@ -14,7 +14,9 @@
     "test:lookback": "node scripts/test-lookback.mjs",
     "test:worker": "node scripts/test-worker.mjs",
     "test:checkins": "node scripts/test-checkins.mjs",
-    "test:followups": "node scripts/test-followups.mjs"
+    "test:followups": "node scripts/test-followups.mjs",
+    "test:hindi": "node scripts/test-hindi.mjs",
+    "test:mood": "node scripts/test-mood.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

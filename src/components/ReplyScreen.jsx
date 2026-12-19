@@ -3,6 +3,7 @@ import { spokenLength } from '../format.js';
 import { BackIcon } from './Icons.jsx';
 import CrisisLink from './CrisisLink.jsx';
 import CheckTomorrow from './CheckTomorrow.jsx';
+import MoodCard from './MoodCard.jsx';
 import HomeScreenCard from './HomeScreenCard.jsx';
 
 const LONG_NOTE_CHARS = 320;
@@ -13,13 +14,14 @@ const LIGHTER = [
   ['no', 'No'],
 ];
 
-// Phase 3 Reply screen, from design/Reply.html (the mood check comes in a later phase).
+// The Reply screen, from design/Reply.html.
 export default function ReplyScreen({
   entry,
   stepsOn,
   fullNotes,
   showNudge,
   checkIn,
+  mood,
   doneMessage,
   showHomeCard,
   onHomeCardClose,
@@ -79,6 +81,8 @@ export default function ReplyScreen({
       </section>
 
       {showNudge && <p className="nudge">Is there someone you'd want to tell this to?</p>}
+
+      {mood && <MoodCard {...mood} />}
 
       {(onMind.length > 0 || maybeDo.length > 0) && (
         <div className={`lists${onMind.length && maybeDo.length ? '' : ' lists--single'}`}>

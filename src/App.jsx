@@ -12,13 +12,14 @@ import HelpScreen from './components/HelpScreen.jsx';
 import KeptScreen from './components/KeptScreen.jsx';
 import FollowUpScreen from './components/FollowUpScreen.jsx';
 import { useRecorder, RECORDER_MESSAGES } from './useRecorder.js';
-import { sendEntry, reportCheckInTapped, reportCrisisShown, LIMITS, MESSAGES } from './api.js';
+import { sendEntry, reportCheckInTapped, reportCrisisShown, reportMood, LIMITS, MESSAGES } from './api.js';
 import { store, isInstalled, askToPersist } from './storage.js';
 import { addEntry, updateEntry, getAllEntries, deleteEntry, deleteAllEntries } from './db.js';
 import { talkReceipt, doneLine, shouldNudge } from './receipts.js';
 import { DEFAULT_MINUTE, localDay, missedFollowUp, startFrom } from './checkins.js';
 import { finishTurningOff, refreshCheckIns, turnOffCheckIns, turnOnCheckIns } from './push.js';
 import { kv } from './kv.js';
+import { compare, learn, measureRecording, stillLearning } from './voice.js';
 import { layerA } from '../shared/crisis.js';
 
 // In a browser tab, offer the Home Screen before her first entry (Safari keeps Home Screen
@@ -45,6 +46,9 @@ export default function App() {
   const [showNudge, setShowNudge] = useState(false);
   const [checkInMinute, setCheckInMinute] = useState(() => store.checkIn()?.minute ?? null); // null: off
   const [showStep, setShowStep] = useState(false); // her step may appear in notifications
+  const [moodOn, setMoodOn] = useState(store.moodOn); // "Notice how I sound"
+  // The guesses for the entry on screen, in memory only: { words, guess, learning }. Never saved.
+  const [moodGuess, setMoodGuess] = useState(null);
   const [followUp, setFollowUp] = useState(null); // { entry, message } from a check in
   const [entries, setEntries] = useState([]); // saved history, oldest first
   const [waiting, setWaiting] = useState([]); // kept without a reply, oldest first
@@ -213,6 +217,15 @@ export default function App() {
   const tryAgain = (record) =>
     submit({ text: record.transcript, resend: true }, { source: record.source, seconds: record.seconds, kept: record });
 
+  // After a voice entry got its reply: add it to her normal, and return the guesses to ask about.
+  const noticeVoice = async (sort, { sound }) => {
+    if (!sound) return null;
+    const learning = stillLearning(sound.normal);
+    if (sound.measured) await kv.set('voiceNormal', learn(sound.normal, sound.measured)).catch(() => {});
+    if (!sort?.mood_from_words_and_voice) return null;
+    return { words: sort.mood_from_words, guess: sort.mood_from_words_and_voice, learning };
+  };
+
   // Save the reply on this phone, then show it.
   const saveAndShow = async (data, meta) => {
     const sort = data.sort || null;
@@ -240,6 +253,7 @@ export default function App() {
       // Storage failed (for example private mode): still show the reply.
     }
     const all = await refreshEntries();
+    setMoodGuess(await noticeVoice(sort, meta));
     setEntry({ ...record, id });
     setDoneMessage(null);
     if (id !== null) askToPersist();
@@ -261,7 +275,13 @@ export default function App() {
     setLoadingNote(note);
     setView('loading');
     try {
-      const data = await sendEntry(payload, code, { steps: stepsOn });
+      // How she sounded is measured here, on the phone. Only comparisons with her normal are sent.
+      let sound = null;
+      if (moodOn && payload.audio) {
+        const [measured, normal] = await Promise.all([measureRecording(payload.audio), kv.get('voiceNormal').catch(() => null)]);
+        sound = { measured, normal };
+      }
+      const data = await sendEntry(payload, code, { steps: stepsOn, mood: sound !== null, voice: sound && compare(sound.normal, sound.measured) });
       if (meta.source === 'text') setText('');
 
       if (data.status === 'crisis') {
@@ -284,7 +304,7 @@ export default function App() {
         setView('talk');
         return;
       }
-      await saveAndShow(data, meta);
+      await saveAndShow(data, { ...meta, sound });
     } catch (err) {
       if (err.kind === 'invalid_code') {
         store.clearCode();
@@ -348,6 +368,34 @@ export default function App() {
     setDoneMessage(doneLine(all)); // null until there is enough history
   };
 
+  // Only her answer is saved, and only here. The server is told what happened, never which mood.
+  const answerMood = async (mood) => {
+    reportMood(code, mood === moodGuess.guess ? 'yes' : 'changed', mood === moodGuess.words);
+    await changeEntry({ mood });
+  };
+
+  // Once per entry, even if she opens another screen and comes back.
+  const countMoodShown = () => {
+    if (moodGuess.counted) return;
+    setMoodGuess({ ...moodGuess, counted: true });
+    reportMood(code, 'shown');
+  };
+
+  const skipMood = () => {
+    reportMood(code, 'skipped');
+    setMoodGuess(null);
+  };
+
+  // Turning it off also forgets how she usually sounds. Moods she confirmed stay with their entries.
+  const changeMoodOn = async (on) => {
+    store.setMoodOn(on);
+    setMoodOn(on);
+    if (!on) {
+      setMoodGuess(null);
+      await kv.remove('voiceNormal').catch(() => {});
+    }
+  };
+
   const hideQuote = async ({ entryId, text: quote }) => {
     const saved = entries.find((e) => e.id === entryId);
     await updateEntry(entryId, { hiddenQuotes: [...(saved?.hiddenQuotes || []), quote] }).catch(() => {});
@@ -366,6 +414,8 @@ export default function App() {
     setCheckInMinute(null);
     setShowStep(false);
     setFollowUp(null);
+    setMoodOn(false);
+    setMoodGuess(null);
     setEntries([]);
     setWaiting([]);
     setKept(null);
@@ -450,6 +500,7 @@ export default function App() {
     );
   }
 
+
   if (view === 'followup' && followUp) {
     return (
       <FollowUpScreen
@@ -474,6 +525,7 @@ export default function App() {
           setStepsOn(on);
           kv.set('stepsOff', !on).catch(() => {});
         }}
+        mood={{ on: moodOn, onChange: changeMoodOn }}
         checkIns={{
           minute: checkInMinute,
           showStep,
@@ -509,6 +561,16 @@ export default function App() {
         fullNotes={fullNotes}
         showNudge={showNudge}
         checkIn={{ minute: checkInMinute, showStep, onAsk: checkOnStepTomorrow }}
+        mood={
+          moodGuess && {
+            guess: moodGuess.guess,
+            learning: moodGuess.learning,
+            answer: entry.mood,
+            onShown: countMoodShown,
+            onAnswer: answerMood,
+            onSkip: skipMood,
+          }
+        }
         doneMessage={doneMessage}
         showHomeCard={showHomeCard}
         onHomeCardClose={() => setShowHomeCard(false)}
@@ -518,6 +580,7 @@ export default function App() {
         onOpenCrisis={() => openCrisis('link', 'reply')}
         onBack={() => {
           setEntry(null);
+          setMoodGuess(null);
           setShowHomeCard(false);
           setView('talk');
         }}

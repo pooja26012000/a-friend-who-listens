@@ -2,6 +2,8 @@
 // check that nothing was invented and every theme is on the list. One Groq request per case.
 // Usage: npm run test:sort                                (the reply model; the Worker uses both)
 //        npm run test:sort -- --mine                      (only my_cases.txt, to my_sort_results.md)
+//        npm run test:sort -- --mood                      (also ask for the mood guesses, plus tests/mood_cases.json)
+//        npm run test:sort -- --mood --ids m1,m3           (only these cases)
 //        npm run test:sort -- --model openai/gpt-oss-20b --out sort_results_20b.md
 // These requests come out of the same free daily allowance as the live app.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -11,7 +13,8 @@ import { loadDevVars, loadMyCases, readPrompt, sleep } from './env.mjs';
 const arg = (name, fallback) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : fallback);
 const model = arg('--model', SORT_MODELS[0]);
 const onlyMine = process.argv.includes('--mine');
-const outFile = arg('--out', onlyMine ? 'my_sort_results.md' : 'sort_results.md');
+const withMood = process.argv.includes('--mood');
+const outFile = arg('--out', onlyMine ? 'my_sort_results.md' : withMood ? 'sort_results_mood.md' : 'sort_results.md');
 
 // Free plan, read from Groq's response headers on 2026-12-17: 10 requests and 8,000 tokens a minute.
 // Wait only when the last minute's real use is close to either.
@@ -26,17 +29,20 @@ async function waitForRoom() {
 }
 const { GROQ_API_KEY } = loadDevVars();
 const prompt = readPrompt('sort.txt');
+const moodPrompt = readPrompt('sort_mood.txt');
 const load = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 // The 20 reply cases, plus extra cases where she does mention things to do.
 let cases = load('../tests/reply_cases.json').concat(load('../tests/sort_extra_cases.json'));
-// Pooja's own private cases, if she has added any.
-const mine = loadMyCases();
-cases = onlyMine ? mine : cases.concat(mine);
+if (withMood) cases = cases.concat(load('../tests/mood_cases.json'));
+// Pooja's own private cases run only when she asks for them.
+if (onlyMine) cases = loadMyCases();
+const ids = arg('--ids', null)?.split(',');
+if (ids) cases = cases.filter((c) => ids.includes(String(c.id)));
 if (!cases.length) {
   console.error('No cases to run. Add your entries to tests/private/my_cases.txt and save it first.');
   process.exit(1);
 }
-console.log(`${cases.length} cases, ${mine.length} of them private.`);
+console.log(`${cases.length} cases${onlyMine ? ', all private' : ''}.`);
 
 const rows = [];
 for (const c of cases) {
@@ -45,7 +51,7 @@ for (const c of cases) {
   let raw = '';
   let error = null;
   const at = Date.now();
-  const sorted = await sortEntry(GROQ_API_KEY, c.text, prompt, { model, onUsage: (u) => (tokens = u?.total_tokens || 0), onRaw: (r) => (raw = r), onError: (e) => (error = e) });
+  const sorted = await sortEntry(GROQ_API_KEY, c.text, prompt, { model, moods: withMood ? { prompt: moodPrompt, voice: c.voice?.filter((n) => n !== 'about the same as usual').length ? c.voice : null } : undefined, onUsage: (u) => (tokens = u?.total_tokens || 0), onRaw: (r) => (raw = r), onError: (e) => (error = e) });
   spent.push({ at, tokens });
   let parsed = null;
   try { parsed = JSON.parse(raw); } catch { /* shown as unparseable */ }
@@ -77,12 +83,14 @@ for (const r of rows) {
   md += `**Key points**\n\n${r.sorted.key_points.map((k) => `- ${k}`).join('\n') || '- (none)'}\n\n- **Themes:** ${r.sorted.themes.join(', ') || '(none)'}\n`;
   md += `- **On your mind:** ${r.sorted.on_mind.join('; ') || '(none)'}\n- **Maybe do:** ${r.sorted.maybe_do.join('; ') || '(none)'}\n- **Tiny step:** ${r.sorted.tiny_step || '(none)'}\n`;
   if (r.dropped.length) md += `- **Dropped by guards:** ${r.dropped.join('; ')}\n`;
+  if (withMood) md += `- **Mood:** words ${r.sorted.mood_from_words ?? '(dropped)'}; words and voice ${r.sorted.mood_from_words_and_voice ?? '(dropped)'}${r.voice ? `. Voice: ${r.voice.join(', ')}` : '. No voice notes'}\n`;
   md += `- Day: ${r.day}. Tokens: ${r.tokens}.\n`;
 }
 mkdirSync(new URL('../tests/private/', import.meta.url), { recursive: true });
 writeFileSync(new URL(`../tests/private/${outFile}`, import.meta.url), md);
-const ids = (list) => list.map((r) => r.id).join(', ') || 'none';
+const names = (list) => list.map((r) => r.id).join(', ') || 'none';
 console.log(`\nWrote tests/private/${outFile}. Model ${model}. Sorted ${ok.length}/${rows.length}. Tokens: average ${avg}, max ${max}.`);
 console.log(`Failed: ${failed.map((r) => `${r.id} (${r.error ?? 'unreadable'})`).join(', ') || 'none'}`);
-console.log(`No key points: ${ids(ok.filter((r) => !r.sorted.key_points.length))}. No themes: ${ids(ok.filter((r) => !r.sorted.themes.length))}.`);
+console.log(`No key points: ${names(ok.filter((r) => !r.sorted.key_points.length))}. No themes: ${names(ok.filter((r) => !r.sorted.themes.length))}.`);
+if (withMood) for (const r of ok) console.log(`${String(r.id).padEnd(4)} words: ${String(r.sorted.mood_from_words ?? 'DROPPED').padEnd(13)} with voice: ${String(r.sorted.mood_from_words_and_voice ?? 'DROPPED').padEnd(13)} ${r.topic}${r.voice ? ` [${r.voice.join(', ')}]` : ''}`);
 process.exit(failed.length ? 1 : 0);

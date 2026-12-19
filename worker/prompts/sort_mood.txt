@@ -1,0 +1,11 @@
+
+Also return two more keys, mood_from_words and mood_from_words_and_voice. Each is a gentle guess at how this one entry sounded, never a judgement of her. Each is copied exactly from this list: angry, anxious, low or sad, calm or okay, happy, mixed.
+
+mood_from_words: judge only the words. Decide this first, as if <voice> were not there. Use "calm or okay" for plain facts with no clear feeling. Use "mixed" only when good and difficult feelings are both clearly there.
+
+mood_from_words_and_voice: judge again with the words and <voice> together. <voice> compares how she sounded with her own normal.
+- If the words show a clear feeling, keep that feeling, whatever the voice.
+- If the words are plain, or only say things are fine, let <voice> decide. Quieter with more pauses often fits low or sad. Louder with fewer pauses often fits angry, anxious or happy, whichever the words allow.
+- If there is no <voice>, copy mood_from_words.
+
+<voice> is never something she said. Do not use it for any other key.

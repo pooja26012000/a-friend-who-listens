@@ -250,3 +250,77 @@ While testing v2, one reply ran away: two good sentences, then a leaked `<|endof
   - Pooja reported that it works on both phones.
   - **The server confirms one phone, not both.** It sent 1 check in in total and counted 1 tap, under her own code. An iPhone is signed up now, but one code holds one phone at a time, so that check in could have gone to either phone. The Android test code has no check in and no entry.
 - **Open:** Day 1 confirmed for each phone under its own code, and Days 2 and 3 on both (step follow up, skipping a day she wrote, turning off).
+
+---
+
+### 2026-12-18: Phase 5c, mood from voice
+
+- **What I tried:** an optional guess at how a voice note sounded, which she confirms, changes or skips, using how she sounds compared with her own normal.
+- **Voice signals, tested on clips with a known change in 5 voices:**
+
+  | Signal | Result | Kept? |
+  |---|---|---|
+  | Loudness | Ordinary clips differ by less than 1 dB, a quiet clip by 8 dB | Yes |
+  | Pauses | Ordinary clips differ by 0 to 3 points, a halting clip by about 30 | Yes |
+  | Pitch variation | Measured accurately on tones, but ordinary clips of one voice differ by 6 to 28% | No |
+  | Pace, from the sound | Best of 48 settings could not tell 37% faster speech from ordinary variation | No |
+
+- **Pace from the transcript can't be used as planned.** The Worker can count words per minute, but not compare it with her usual pace, because that never leaves her phone, and the phone only gets the transcript after the guess is made. It would need the sort to become a second step, started by the phone after the reply.
+- **The first mood prompt never let the voice change a guess** (0 of 5 cases with voice notes). Rewritten: clear words always win, and plain words let the voice decide. Now a quiet, halting "I'm fine" becomes "low or sad" on both models, and the same plain words in her usual voice stay "calm or okay". The link from voice to mood is an assumption of ours, which is why she always confirms.
+- **Tested:** 34 sort cases with moods, 34 sorted, every mood from the list. After the rewrite, 11 mood cases on each model. The whole recording path in Chrome and in WebKit (Safari's engine), recording both webm and mp4. No Groq call was added.
+- **Token budget:** a sort with moods averages about 1,480 tokens, up from 1,124, and only for voice notes with this turned on. An entry uses about 2,290 in all. Sixty entries would use at most about 75,000 of each model's 200,000 tokens a day, so **the cap of 60 still holds**. Requests are still the limit.
+- **My choices:**
+  - The mood she was guessed to have is not repeated among the other answers, as in the design.
+  - A kept entry that is sent again gets no mood question.
+  - Turning the feature off forgets her normal, so it learns again if turned back on.
+  - "About the same as usual" adds nothing, so then both guesses are the same.
+- **Pilot metric: does the voice guess beat the words only guess?** Per hashed code, counts only:
+
+  | Count | Meaning |
+  |---|---|
+  | `shown` | Mood questions shown |
+  | `yes` | The guess from words and voice was right |
+  | `changed` | She picked another mood |
+  | `skipped` | She skipped |
+  | `words_matched` | The guess from words alone matched her answer |
+
+  The voice helps if `yes` is clearly higher than `words_matched`. Before her 5 learning entries both guesses are the same, so those add equally to both. One caution: she sees the voice guess and only has to tap Yes, which favours it, so a small lead is not proof.
+  `npx wrangler d1 execute DB --remote --command "SELECT substr(code_hash,1,8) AS who, shown, yes, changed, skipped, words_matched FROM mood_counts"`
+- **Removed after testing:** the temporary "Voice check" page in Settings that showed what a phone measures.
+- **Voice check on Pooja's iPhone passed.** A normal repeat was "about the same" (0.3 dB apart), a quiet clip 11.5 dB lower ("quieter"), and a halting clip went from 6% to 20% pauses ("more pauses"). So the iPhone does not even out loudness too much. A clip takes about 0.5 s to measure.
+- **Found while testing: an English voice note came back as made-up Icelandic.** The speech model picked the wrong language, and the reply, mood and safety check all ran on nonsense. Nothing had ever checked the language, in any phase.
+  - It could not be reproduced with 12 quiet, mumbled, noisy, English, Hindi and Hinglish clips, so it is occasional.
+  - **Fixed in the Worker:** the speech model now reports its language and confidence. Anything other than English or Hindi, or mostly guesswork, gets "I couldn't quite hear that" before the safety check, reply or sort. It is not counted, and it adds no Groq call.
+  - Logged only as `unclear_speech` with the reason `language` or `confidence`, never which language.
+  - English and Hindi were chosen because they are the languages the crisis phrase check covers.
+- **Decided with Pooja: English and Hindi only** (Hinglish counts as Hindi). Voice notes in any other language are asked again. Another language would first need its own crisis phrases, checked by someone who speaks it. Typed notes are not checked for language, so one in another language relies on the model safety check alone.
+- **Voice check on Pooja's Android (Google Pixel) passed.** A normal repeat was 0.9 dB apart ("about the same"), a quiet clip 8.9 dB lower ("quieter"), a halting clip went from 0% to 20% pauses ("more pauses"), and a fast clip was "about the same". A clip takes about 0.05 s to measure. Loudness and pauses both stay.
+- **Real voice notes tested by Pooja on both phones.** iPhone: 6 questions, 4 Yes and 2 changed, matching the 6 moods on the share page. Android: 4 questions, 2 Yes, 1 skipped, 1 not answered. Skip was used only on Android and a changed mood only on iPhone.
+- **Hindi works, but real Hindi speech is transcribed with mistakes.** One note on iPhone came back with several wrong words, and the reply was based on them. On 9 computer voice clips the current speech model got 14% of words wrong and the larger free one (`whisper-large-v3`) 12%, some of it only spelling. That is too close, and too few clips, to prove the larger one is better. Wrong words also weaken the crisis phrase check.
+- **Correction: the crisis phrase list barely covers Hindi voice notes.** It has many English and Hinglish phrases but only 7 in Hindi script, which is how the speech model writes Hindi, and `test:crisis` has no Hindi script cases. On 13 made-up Hindi script crisis sentences, 2 of them misheard, the list caught 0 and the model check caught 13. No false alarms on 4 safe ones. So Hindi voice notes rely on the model check alone. If that check is unavailable, no reply is shown, but the crisis screen isn't either.
+- **Hindi fixes (phrases approved by Pooja, live since 2026-12-18):**
+  - **Crisis phrase list:** 37 Hindi script phrases instead of 7. It now catches 10 of the 13 test sentences by itself, up from 0. The other 3 are indirect or misheard and rely on the model check, which caught all 13. No false alarms on the safe Hindi sentences. Different spellings of the same word are treated as one (`shared/hindi.js`).
+  - **Reply language:** telling the model about Hindi in the main prompt made it answer some English entries in Hindi, and a stricter rule did not fix it. So code now detects the language and adds one line only for Hindi or Hinglish. After that, 9 of 9 real replies were in the right language with the feminine form for her.
+  - **Key points for Hindi were always empty.** The check against invented phrases split Hindi words at their vowel signs and rejected them. Fixed.
+  - **Speech:** `whisper-large-v3` first, the turbo model as backup when the first has no room or is down. Each has its own free 100 requests a day.
+  - `npm run test:hindi` covers all of this without network calls.
+- **Open:** real Hindi notes on the new speech model, the full `test:crisis` run before the pilot, and comparisons with her usual voice on Android.
+
+---
+
+## Reminder: phone tests still to do
+
+On **both phones**, each on its own code. Wait for the check in before writing on the first two evenings. Times are New York time; entries reset at 7 pm.
+
+- [ ] **Saturday 19 December 2026 (check ins Day 1, and Phase 5c)**
+  - Before 7:15 pm, set **Check in on me** to 7:15 pm (turn it on first on Android). Close the app. Tap the notification: the app opens.
+  - Then send the Phase 5c notes. iPhone: 2 or 3 in Hindi, one in English, and **Skip** once. Android: 2 voice notes, and **a different mood** once. "Still learning" should be gone on both.
+  - Make one note "I need to call the bank tomorrow" and tap **Check on me tomorrow**.
+- [ ] **Sunday 20 December 2026 (check ins Day 2)**
+  - Turn on **Show my step in notifications**. Around 7:15 pm: "You said you'd call the bank. How did it go?" Tap it, then **Done**.
+  - Write another small step and tap **Check on me tomorrow**.
+- [ ] **Monday 21 December 2026 (check ins Day 3)**
+  - Before 7 pm, change the time to 8 pm. Just after 7 pm, write a note, then close and reopen the app: the follow up card shows once.
+  - No notification at 8 pm. After 8:30, turn **Check in on me** off and check that the `check_ins` table is empty.
+
+**Before the pilot:** the full `npm run test:crisis`, the 20 case `npm run test:replies`, and remove or reassign the Android test code.

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
-import { DatabaseSync } from 'node:sqlite';
+import { fakeD1 } from './fake-d1.mjs';
 
 registerHooks({
   load: (url, context, next) =>
@@ -25,24 +25,8 @@ const keys = {
   VAPID_SUBJECT: 'https://example.com',
 };
 
-// The small part of Cloudflare's D1 API the Worker uses, on Node's SQLite.
 function makeEnv() {
-  const db = new DatabaseSync(':memory:');
-  for (const f of ['0001_daily_counts.sql', '0002_check_ins.sql']) db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
-  const exec = (numbered, values) => {
-    // D1 accepts ?1, ?2 in any order and more than once. Node's SQLite wants plain ? in order.
-    const args = [];
-    const sql = numbered.replace(/\?(\d+)/g, (_, n) => {
-      args.push(values[n - 1]);
-      return '?';
-    });
-    const s = db.prepare(sql);
-    if (s.columns().length) return { results: s.all(...args).map((r) => ({ ...r })), meta: { changes: 0 } };
-    return { results: [], meta: { changes: Number(s.run(...args).changes) } };
-  };
-  const prepare = (sql) => ({ bind: (...args) => ({ all: async () => exec(sql, args), run: async () => exec(sql, args), now: () => exec(sql, args) }) });
-  const DB = { prepare, batch: async (list) => list.map((s) => s.now()) };
-  const all = (table) => db.prepare(`SELECT * FROM ${table}`).all().map((r) => ({ ...r }));
+  const { db, DB, all } = fakeD1();
   return { env: { INVITE_CODES: `${CODE},OTHER-CODE`, GROQ_API_KEY: 'fake', DB, ...keys }, row: () => all('check_ins')[0], counts: () => all('check_in_counts')[0], all, db };
 }
 

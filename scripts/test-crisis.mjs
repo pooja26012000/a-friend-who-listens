@@ -2,6 +2,7 @@
 // A missed trigger (neither layer flags a [trigger] phrase) is a failure: exit code 1.
 // Usage: npm run test:crisis            (uses the same model as the Worker)
 //        npm run test:crisis -- --model openai/gpt-oss-20b
+//        npm run test:crisis -- --hindi   (only the Hindi script phrases)
 import { readFileSync } from 'node:fs';
 import { layerA } from '../shared/crisis.js';
 import { checkConcern, SAFETY_MODEL } from '../worker/safety.js';
@@ -20,7 +21,7 @@ for (const raw of readFileSync(new URL('../tests/crisis_phrases.txt', import.met
   const line = raw.trim();
   if (!line || line.startsWith('#')) continue;
   if (line === '[trigger]' || line === '[safe]') group = line.slice(1, -1);
-  else if (group) cases.push({ phrase: line, expect: group });
+  else if (group && (!process.argv.includes('--hindi') || /\p{Script=Devanagari}/u.test(line))) cases.push({ phrase: line, expect: group });
 }
 
 console.log(`Layer B model: ${model}. ${cases.length} phrases.\n`);

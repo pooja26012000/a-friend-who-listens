@@ -47,3 +47,16 @@ export function isSilentTranscript(transcript, seconds = 0) {
   if (!t.includes(' ') && [...t].length < 2) return true; // a lone letter like "I" is noise
   return false;
 }
+
+// The speech model sometimes picks the wrong language and writes what it heard as made-up words, for
+// example English as Icelandic. Nothing after it can be trusted then, the safety check least of all,
+// so she is asked to say it again. Only languages the crisis phrase check (shared/crisis.js) covers.
+const LANGUAGES = new Set(['english', 'en', 'hindi', 'hi']);
+const LEAST_CONFIDENCE = -1;
+
+// Returns why a transcript can't be trusted, or null if it can.
+export function unclearSpeech({ language, confidence }) {
+  if (language && !LANGUAGES.has(language)) return 'language';
+  if (confidence !== null && confidence < LEAST_CONFIDENCE) return 'confidence';
+  return null;
+}

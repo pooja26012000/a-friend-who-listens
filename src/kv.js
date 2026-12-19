@@ -1,8 +1,10 @@
-// A few small settings the service worker needs too (it can't read localStorage). On this phone only:
+// Small things kept on this phone only. Most are here because the service worker needs them too (it
+// can't read localStorage):
 //   showStep     true if her step may appear in notifications
 //   stepsOff     true if Tiny steps is off
 //   lastCheckIn  the last local date a check in arrived
 //   quietUntil   no check in before this local date (no reason is kept). Removed once it passes.
+//   voiceNormal  how loud she usually is and how much she pauses (voice.js). Never sent anywhere.
 
 const STORE = 'kv';
 

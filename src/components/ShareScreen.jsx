@@ -11,7 +11,7 @@ async function copyText(text) {
   }
 }
 
-// From design/Share.html. "Moods you confirmed" stays hidden until the voice mood feature exists.
+// From design/Share.html.
 export default function ShareScreen({ entries, onHideQuote, onFindSomeone, onBack }) {
   const [status, setStatus] = useState('');
   const page = lookBack(entries);
@@ -55,6 +55,26 @@ export default function ShareScreen({ entries, onHideQuote, onFindSomeone, onBac
                   </li>
                 ))}
               </ul>
+            </section>
+          )}
+
+          {page.moods.length > 0 && (
+            <section className="card" aria-labelledby="moods-title">
+              <h2 id="moods-title" className="eyebrow">Moods you confirmed</h2>
+              <ul className="share__moods">
+                {page.moods.map((m) => (
+                  <li key={m.mood}>
+                    <div className="share__mood">
+                      <span>{m.label}</span>
+                      <span>{m.count}</span>
+                    </div>
+                    <div className="share__bar" aria-hidden="true">
+                      <div style={{ width: `${(75 * m.count) / page.moods[0].count}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <p className="mood__note">Only moods you confirmed are shown. Guesses are never included.</p>
             </section>
           )}
 
